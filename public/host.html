@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вікторина: ведучий</title>
+<style>
+  :root { --bg:#2d1b69; --c0:#e21b3c; --c1:#1368ce; --c2:#d89e00; --c3:#26890c; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#fff; overflow:hidden; }
+  #app { height:100vh; display:flex; flex-direction:column; padding:2vh 2vw 9vh; gap:2vh; }
+  .bar { position:fixed; left:0; top:0; height:.8vh; background:#fff; width:0; transition:width .1s linear; z-index:5; }
+
+  /* лобі */
+  .lobby { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vh; text-align:center; }
+  .lobby h1 { font-size:clamp(32px,6vw,90px); }
+  .join { background:#fff; color:#2d1b69; border-radius:2vh; padding:2vh 3vw; }
+  .join small { display:block; font-size:clamp(14px,1.6vw,26px); opacity:.7; }
+  .join b { font-size:clamp(28px,5vw,80px); word-break:break-all; }
+  .count { font-size:clamp(18px,2.4vw,36px); }
+  .lobrow { display:flex; align-items:center; justify-content:center; gap:4vw; }
+  .qrbox { background:#fff; border-radius:2vh; padding:1.4vh; width:min(38vh,34vw); aspect-ratio:1; flex:none; }
+  .qrbox svg { width:100%; height:100%; display:block; }
+  .big { font-size:clamp(20px,3vw,48px); opacity:.9; }
+  .login { display:flex; flex-direction:column; gap:2vh; align-items:center; text-align:center; }
+  .login input { font:inherit; font-size:clamp(18px,2.2vw,32px); padding:1.4vh 1.4vw; border-radius:1vh; border:0; text-align:center; width:min(80vw,420px); color:#222; }
+  .login .err { color:#ffd0d0; min-height:1.3em; }
+  .chips { display:flex; flex-wrap:wrap; gap:1vh 1vw; justify-content:center; max-height:34vh; overflow:auto; }
+  .chip { background:rgba(255,255,255,.16); padding:.8vh 1.4vw; border-radius:99px; font-size:clamp(14px,1.8vw,28px); cursor:pointer; }
+  .chip.off { opacity:.45; }
+
+  /* питання */
+  .top { display:flex; align-items:center; justify-content:space-between; font-size:clamp(14px,1.8vw,28px); }
+  .badge { background:#ffd84a; color:#2d1b69; font-weight:800; padding:.4vh 1vw; border-radius:99px; }
+  .main { flex:1; min-height:0; display:flex; gap:2vw; }
+  .left { flex:1; min-width:0; display:flex; flex-direction:column; gap:2vh; }
+  .qrow { display:flex; align-items:center; gap:2vw; }
+  .qtext { flex:1; background:#fff; color:#222; border-radius:1.4vh; padding:2vh 2vw; text-align:center; font-weight:700; font-size:clamp(20px,3.2vw,56px); line-height:1.2; }
+  .tnum { width:clamp(56px,8vw,130px); height:clamp(56px,8vw,130px); border-radius:50%; background:#6c3cc9; display:flex; align-items:center; justify-content:center; font-size:clamp(28px,4.5vw,76px); font-weight:800; flex:none; }
+  .tnum.small { font-size:clamp(14px,1.6vw,26px); text-align:center; }
+  .grid { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:1.6vh 1.2vw; transition:opacity .4s; }
+  .grid.pre { opacity:.12; }
+  .opt { position:relative; overflow:hidden; border-radius:1.2vh; display:flex; align-items:center; gap:1.4vw; padding:1vh 1.6vw; font-weight:700; font-size:clamp(16px,2.5vw,44px); line-height:1.15; }
+  .opt .shape { font-size:1.5em; flex:none; width:1.3em; text-align:center; }
+  .opt .txt { position:relative; z-index:1; flex:1; }
+  .opt .cnt { position:relative; z-index:1; font-size:1.3em; flex:none; }
+  .opt .fill { position:absolute; left:0; top:0; bottom:0; background:rgba(0,0,0,.28); width:0; transition:width .6s; }
+  .c0 { background:var(--c0); } .c1 { background:var(--c1); } .c2 { background:var(--c2); } .c3 { background:var(--c3); }
+  .opt.wrong { opacity:.3; }
+  .opt.right { outline:.6vh solid #fff; }
+  .explain { background:rgba(255,255,255,.14); border-radius:1.2vh; padding:1.4vh 1.6vw; font-size:clamp(14px,1.8vw,28px); }
+  aside { width:26vw; background:rgba(255,255,255,.12); border-radius:1.4vh; padding:2vh 1.4vw; display:flex; flex-direction:column; gap:1.2vh; }
+  aside h3 { font-size:clamp(16px,2vw,32px); }
+  .row { display:flex; justify-content:space-between; gap:1vw; background:rgba(255,255,255,.14); border-radius:1vh; padding:1vh 1vw; font-size:clamp(14px,1.9vw,30px); }
+  .row span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row b { flex:none; }
+
+  /* фінал */
+  .final { flex:1; display:flex; flex-direction:column; align-items:center; gap:3vh; }
+  .final h1 { font-size:clamp(30px,5vw,80px); }
+  .podium { flex:1; display:flex; align-items:flex-end; gap:1.5vw; width:min(80vw,1100px); }
+  .pod { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; text-align:center; gap:1vh; }
+  .pod .nm { font-size:clamp(18px,2.6vw,42px); font-weight:800; word-break:break-word; }
+  .pod .sc { font-size:clamp(14px,1.8vw,28px); opacity:.85; }
+  .pod .blk { width:100%; background:#6c3cc9; border-radius:1vh 1vh 0 0; display:flex; align-items:flex-start; justify-content:center; font-size:clamp(28px,5vw,80px); font-weight:800; padding-top:1vh; }
+  .pod.p1 .blk { height:34vh; background:#ffb703; color:#2d1b69; }
+  .pod.p2 .blk { height:24vh; background:#adb5bd; color:#2d1b69; }
+  .pod.p3 .blk { height:16vh; background:#cd7f32; color:#2d1b69; }
+  .board { width:min(80vw,1100px); display:flex; flex-direction:column; gap:1.2vh; flex:1; min-height:0; overflow:auto; }
+  .brow { display:flex; align-items:center; gap:1.6vw; background:rgba(255,255,255,.14); border-radius:1.2vh; padding:1.2vh 2vw; font-size:clamp(18px,2.8vw,46px); font-weight:700; }
+  .brow:nth-child(1) { background:#ffb703; color:#2d1b69; }
+  .brow:nth-child(2) { background:#adb5bd; color:#2d1b69; }
+  .brow:nth-child(3) { background:#cd7f32; color:#2d1b69; }
+  .brow .pos { width:1.6em; text-align:center; }
+  .brow .bn { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rest { display:grid; grid-template-columns:1fr 1fr; gap:1vh 1.4vw; width:min(80vw,1100px); }
+
+  /* кнопки ведучого */
+  .ctl { position:fixed; right:2vw; bottom:2vh; display:flex; gap:1vw; z-index:6; }
+  button { font:inherit; border:0; cursor:pointer; border-radius:1vh; padding:1.4vh 2.2vw; font-size:clamp(16px,1.8vw,28px); font-weight:700; background:#fff; color:#2d1b69; }
+  button:disabled { opacity:.4; cursor:default; }
+  .msg[hidden] { display:none; }
+  .msg { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:6vw; font-size:clamp(20px,3vw,44px); background:var(--bg); z-index:9; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="app"></div>
+<div class="ctl" id="ctl"></div>
+<div class="msg" id="msg" hidden></div>
+<script src="/qr.js"></script>
+<script>
+const SHAPES = ['▲', '◆', '●', '■'];
+const app = document.getElementById('app'), ctl = document.getElementById('ctl'),
+      bar = document.getElementById('bar'), msg = document.getElementById('msg');
+let S = null, off = 0, viewKey = '';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nowSrv = () => Date.now() + off;
+const post = (act, body) => fetch('/api/host/' + act, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
+});
+
+function showLogin(err) {
+  msg.hidden = false;
+  msg.innerHTML = `<form class="login" id="lf"><h1>Вхід для ведучого</h1>
+    <input type="password" id="pw" placeholder="Пароль" autocomplete="current-password">
+    <button type="submit">Увійти</button><div class="err" id="lerr">${esc(err || '')}</div></form>`;
+  const pw = document.getElementById('pw');
+  pw.focus();
+  document.getElementById('lf').onsubmit = async (e) => {
+    e.preventDefault();
+    const r = await post('login', { password: pw.value });
+    if (r.ok) { msg.hidden = true; connect(); return; }
+    const j = await r.json().catch(() => ({}));
+    document.getElementById('lerr').textContent = j.error || 'Помилка';
+    pw.select();
+  };
+}
+
+fetch('/api/host/check').then((r) => (r.ok ? connect() : showLogin()));
+
+let es = null;
+function connect() {
+  if (es) es.close();
+  es = new EventSource('/events?role=host');
+  es.onmessage = (e) => { S = JSON.parse(e.data); off = S.now - Date.now(); render(); };
+  es.onerror = () => { if (es.readyState === 2) showLogin('Сесію завершено, увійдіть знову'); };
+}
+
+function joinFull() {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  return local && S.urls && S.urls[0] ? S.urls[0] : location.origin;
+}
+const joinUrl = () => joinFull().replace(/^https?:\/\//, '');
+
+function render() {
+  const key = S.phase + ':' + S.qi;
+  if (key === viewKey) return patch();
+  viewKey = key;
+  bar.style.width = '0';
+  if (S.phase === 'closed') {
+    app.innerHTML = `<div class="lobby"><h1>${esc(S.title)}</h1>
+      <div class="big">Гравців поки не пускаємо: гра ще не почалась.<br>Натисніть «Відкрити гру», щоб з’явився QR-код для входу.</div></div>`;
+  } else if (S.phase === 'lobby') {
+    let qr = '';
+    try { qr = QR.svg(joinFull()); } catch { qr = ''; }
+    app.innerHTML = `<div class="lobby">
+      <h1>${esc(S.title)}</h1>
+      <div class="lobrow">
+        ${qr ? `<div class="qrbox">${qr}</div>` : ''}
+        <div class="join"><small>Скануйте QR-код або відкрийте на телефоні:</small><b>${esc(joinUrl())}</b></div>
+      </div>
+      <div class="count" id="cnt"></div><div class="chips" id="chips"></div></div>`;
+  } else if (S.phase === 'question' || S.phase === 'reveal') {
+    const rev = S.phase === 'reveal';
+    const mx = rev ? Math.max(1, ...S.counts) : 1;
+    app.innerHTML = `
+      <div class="top"><span>Питання ${S.qi + 1} з ${S.total}</span>
+        ${S.double ? '<span class="badge">Подвійні бали!</span>' : ''}
+        <span id="ans"></span></div>
+      <div class="main"><div class="left">
+        <div class="qrow"><div class="qtext">${esc(S.q)}</div><div class="tnum" id="tnum"></div></div>
+        <div class="grid ${rev ? '' : 'pre'}" id="grid">
+          ${S.a.map((t, i) => `<div class="opt c${i} ${rev ? (i === S.correct ? 'right' : 'wrong') : ''}">
+            ${rev ? `<div class="fill" style="width:${(S.counts[i] / mx) * 100}%"></div>` : ''}
+            <span class="shape">${SHAPES[i]}</span><span class="txt">${esc(t)}</span>
+            ${rev ? `<span class="cnt">${i === S.correct ? '✓ ' : ''}${S.counts[i]}</span>` : ''}</div>`).join('')}
+        </div>
+        ${rev && S.explain ? `<div class="explain">${esc(S.explain)}</div>` : ''}
+      </div>
+      </div>`;
+  } else if (S.phase === 'board') {
+    app.innerHTML = `<div class="final"><h1>Таблиця балів</h1><div class="board">${
+      S.top.map((p, i) => `<div class="brow"><span class="pos">${i + 1}</span><span class="bn">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>
+      <div class="count">Після питання ${S.qi + 1} з ${S.total}</div></div>`;
+  } else if (S.phase === 'final') {
+    const t = S.top, medal = (p, c, n) => p ? `<div class="pod ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score}</div><div class="blk">${n}</div></div>` : '';
+    app.innerHTML = `<div class="final"><h1>Підсумки 🏆</h1>
+      <div class="podium">${medal(t[1], 'p2', 2)}${medal(t[0], 'p1', 1)}${medal(t[2], 'p3', 3)}</div>
+      <div class="rest">${t.slice(3).map((p, i) => `<div class="row"><span>${i + 4}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div></div>`;
+  }
+  patch();
+  buttons();
+}
+
+function patch() {
+  if (S.phase === 'lobby') {
+    document.getElementById('cnt').textContent = S.playerCount ? `Гравців: ${S.playerCount}` : 'Чекаємо на гравців…';
+    document.getElementById('chips').innerHTML = S.names.map((n) =>
+      `<span class="chip ${n.online ? '' : 'off'}" data-id="${n.id}" title="Натисніть, щоб прибрати">${esc(n.name)}</span>`).join('');
+    document.querySelectorAll('.chip').forEach((c) => c.onclick = () => {
+      if (confirm('Прибрати гравця «' + c.textContent + '»?')) post('kick', { id: c.dataset.id });
+    });
+    buttons();
+  } else if (S.phase === 'question') {
+    document.getElementById('ans').textContent = `Відповіли: ${S.answered} з ${S.playerCount}`;
+  } else if (S.phase === 'reveal') {
+    document.getElementById('ans').textContent = `Відповіли: ${S.answered} з ${S.playerCount}`;
+  }
+}
+
+function buttons() {
+  const b = (label, act, dis) => `<button data-act="${act}" ${dis ? 'disabled' : ''}>${label}</button>`;
+  let h = '';
+  if (S.phase === 'closed') h = b('Відкрити гру для гравців', 'open');
+  else if (S.phase === 'lobby') h = b('Почати гру', 'start', !S.playerCount);
+  else if (S.phase === 'question') h = b('Показати відповідь', 'reveal');
+  else if (S.phase === 'reveal') h = b(S.qi + 1 < S.total ? 'Таблиця балів →' : 'Підсумки →', 'next');
+  else if (S.phase === 'board') h = b('Наступне питання →', 'next');
+  else if (S.phase === 'final') h = b('Нова гра', 'reset');
+  ctl.innerHTML = h;
+  ctl.querySelectorAll('button').forEach((x) => x.onclick = () => {
+    if (S.phase === 'final' && !confirm('Почати нову гру? Бали обнуляться.')) return;
+    post(x.dataset.act);
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) {
+    const x = ctl.querySelector('button:not(:disabled)');
+    if (x && S && S.phase !== 'final') { e.preventDefault(); x.click(); }
+  }
+});
+
+// таймер
+setInterval(() => {
+  if (!S || S.phase !== 'question') return;
+  const t = nowSrv(), grid = document.getElementById('grid'), tn = document.getElementById('tnum');
+  if (!grid) return;
+  if (t < S.openAt) {
+    grid.classList.add('pre'); tn.className = 'tnum small'; tn.textContent = 'Читаємо'; bar.style.width = '0';
+  } else {
+    grid.classList.remove('pre'); tn.className = 'tnum';
+    const left = Math.max(0, S.endsAt - t);
+    tn.textContent = Math.ceil(left / 1000);
+    bar.style.width = (left / (S.time * 1000)) * 100 + '%';
+  }
+}, 100);
+</script>
+</body>
+</html>

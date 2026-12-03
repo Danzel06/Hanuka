@@ -1,0 +1,8 @@
+{
+  "name": "hanukkah-quiz",
+  "version": "1.0.0",
+  "description": "Жива вікторина до Хануки (аналог Kahoot): ведучий на великому екрані, гравці з телефонів",
+  "private": true,
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

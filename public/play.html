@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Вікторина</title>
+<style>
+  :root { --bg:#2d1b69; --c0:#e21b3c; --c1:#1368ce; --c2:#d89e00; --c3:#26890c; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#fff; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  #app { height:100dvh; display:flex; flex-direction:column; }
+  .bar { height:8px; background:#fff; width:0; transition:width .1s linear; flex:none; }
+  .center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center; }
+  .center h1 { font-size:28px; }
+  .center p { font-size:18px; opacity:.85; }
+  .big { font-size:64px; line-height:1; }
+  input { width:100%; max-width:340px; font:inherit; font-size:22px; padding:14px 16px; border-radius:10px; border:0; text-align:center; color:#222; user-select:text; -webkit-user-select:text; }
+  button.go { font:inherit; font-size:22px; font-weight:700; padding:14px 28px; border:0; border-radius:10px; background:#fff; color:#2d1b69; width:100%; max-width:340px; }
+  .err { color:#ffd0d0; min-height:1.3em; font-size:16px; }
+  .grid { flex:1; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:12px; padding:12px; min-height:0; }
+  .grid.n2 { grid-template-columns:1fr; }
+  .grid.n3 .b:nth-child(3) { grid-column:1 / 3; }
+  .b { border:0; border-radius:14px; color:#fff; display:flex; align-items:center; justify-content:center; font-size:min(24vw,120px); transition:opacity .2s, transform .1s; }
+  .b:active { transform:scale(.97); }
+  .b.c0 { background:var(--c0); } .b.c1 { background:var(--c1); } .b.c2 { background:var(--c2); } .b.c3 { background:var(--c3); }
+  .b.dim { opacity:.18; pointer-events:none; }
+  .chosen { width:44vmin; height:44vmin; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:22vmin; }
+  .chosen.c0 { background:var(--c0); } .chosen.c1 { background:var(--c1); } .chosen.c2 { background:var(--c2); } .chosen.c3 { background:var(--c3); }
+  .ok { background:#26890c; } .no { background:#c62828; } .none { background:#555; }
+  .res { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
+  .res h1 { font-size:36px; }
+  .res .pts { font-size:30px; font-weight:800; }
+  .res .meta { font-size:20px; opacity:.92; }
+  .dbl { background:#ffd84a; color:#2d1b69; font-weight:800; padding:4px 12px; border-radius:99px; font-size:16px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SHAPES = ['▲', '◆', '●', '■'];
+const app = document.getElementById('app');
+let me = null, S = null, off = 0, es = null, viewKey = '';
+try { me = JSON.parse(localStorage.getItem('quiz_me') || 'null'); } catch {}
+const nowSrv = () => Date.now() + off;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let pollTimer = null;
+function showClosed() {
+  viewKey = 'closed';
+  app.innerHTML = `<div class="center"><div class="big">⏳</div><h1>Гра ще не почалась</h1><p>Сторінка оновиться сама, щойно ведучий відкриє гру</p></div>`;
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(() => showJoin(), 2000);
+}
+
+async function showJoin(err) {
+  clearTimeout(pollTimer);
+  try {
+    const st = await (await fetch('/api/status', { cache: 'no-store' })).json();
+    if (!st.open) return showClosed();
+  } catch { /* немає зв’язку — покажемо форму, помилка вилізе при вході */ }
+  viewKey = 'join';
+  app.innerHTML = `<div class="center"><h1>Вікторина</h1><p>Введіть своє ім’я, щоб приєднатися</p>
+    <input id="nm" maxlength="20" placeholder="Ваше ім’я" autocomplete="off" value="${esc(me ? me.name : '')}">
+    <button class="go" id="go">Приєднатися</button><div class="err" id="err">${esc(err || '')}</div></div>`;
+  const nm = document.getElementById('nm');
+  const go = async () => {
+    const name = nm.value.trim();
+    if (!name) { document.getElementById('err').textContent = 'Введіть ім’я'; return; }
+    try {
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, id: me && me.id }) });
+      const j = await r.json();
+      if (!r.ok) {
+        if (j.closed) return showClosed();
+        document.getElementById('err').textContent = j.error || 'Помилка';
+        return;
+      }
+      me = { id: j.id, name: j.name };
+      localStorage.setItem('quiz_me', JSON.stringify(me));
+      connect();
+    } catch { document.getElementById('err').textContent = 'Немає зв’язку з сервером'; }
+  };
+  document.getElementById('go').onclick = go;
+  nm.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+
+function connect() {
+  if (es) es.close();
+  es = new EventSource('/events?role=player&id=' + encodeURIComponent(me.id));
+  es.onmessage = (e) => { S = JSON.parse(e.data); off = S.now - Date.now(); render(true); };
+  es.onerror = () => { if (es.readyState === 2) lostSession(); };
+}
+
+// сервер не знає цього гравця (наприклад, його перезапустили): тихо входимо знову з тим самим ім’ям
+async function lostSession() {
+  const name = me && me.name;
+  me = null; localStorage.removeItem('quiz_me');
+  if (name) {
+    try {
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+      if (r.ok) { const j = await r.json(); me = { id: j.id, name: j.name }; localStorage.setItem('quiz_me', JSON.stringify(me)); return connect(); }
+    } catch { /* нижче покажемо форму */ }
+    me = { id: '', name };
+  }
+  showJoin();
+}
+
+function mode() {
+  const t = nowSrv();
+  if (S.answered != null) return 'answered';
+  if (t < S.openAt) return 'pre';
+  if (t > S.endsAt) return 'late';
+  return 'open';
+}
+
+function render(force) {
+  if (!S) return;
+  let key = S.phase + ':' + S.qi;
+  if (S.phase === 'question') key += ':' + mode();
+  if (!force && key === viewKey) return;
+  if (force && key === viewKey && S.phase !== 'question') { /* однаковий екран, оновимо знову */ }
+  viewKey = key;
+
+  if (S.phase === 'lobby') {
+    app.innerHTML = `<div class="center"><div class="big">✅</div><h1>${esc(S.name)}, ви в грі!</h1><p>Чекайте, поки ведучий почне. Дивіться на великий екран.</p><p>Гравців: ${S.playerCount}</p></div>`;
+  } else if (S.phase === 'question') {
+    const m = mode();
+    const dbl = S.double ? '<span class="dbl">Подвійні бали!</span>' : '';
+    if (m === 'pre') app.innerHTML = `<div class="center">${dbl}<div class="big">👀</div><h1>Питання ${S.qi + 1}</h1><p>Дивіться на екран</p></div>`;
+    else if (m === 'open') {
+      app.innerHTML = `<div class="bar" id="bar"></div><div class="grid n${S.n}">${
+        Array.from({ length: S.n }, (_, i) => `<button class="b c${i}" data-i="${i}">${SHAPES[i]}</button>`).join('')}</div>`;
+      app.querySelectorAll('.b').forEach((b) => b.onclick = () => answer(+b.dataset.i));
+    } else if (m === 'answered') {
+      app.innerHTML = `<div class="center"><div class="chosen c${S.answered}">${SHAPES[S.answered]}</div><h1>Відповідь прийнято</h1><p>Чекайте на результат…</p></div>`;
+    } else app.innerHTML = `<div class="center"><div class="big">⏱</div><h1>Час вийшов</h1><p>Чекайте на результат…</p></div>`;
+  } else if (S.phase === 'reveal') {
+    const had = S.answered != null, ok = had && S.answered === S.correct;
+    app.innerHTML = `<div class="res ${ok ? 'ok' : had ? 'no' : 'none'}">
+      <div class="big">${ok ? '✔' : had ? '✘' : '⏱'}</div>
+      <h1>${ok ? 'Правильно!' : had ? 'Неправильно' : 'Не встигли'}</h1>
+      ${ok ? `<div class="pts">+${S.pts}</div>` : ''}
+      <div class="meta">Правильна відповідь: ${SHAPES[S.correct]}</div>
+      <div class="meta">Ваші бали: <b>${S.score}</b> · Місце: <b>${S.rank}</b> з ${S.playerCount}</div></div>`;
+  } else if (S.phase === 'board') {
+    app.innerHTML = `<div class="center"><div class="big">📊</div><h1>Таблиця балів на екрані</h1><p>Ваше місце: <b>${S.rank}</b> з ${S.playerCount}</p><p>Бали: <b>${S.score}</b></p></div>`;
+  } else if (S.phase === 'final') {
+    app.innerHTML = `<div class="center"><div class="big">${S.rank === 1 ? '🏆' : S.rank <= 3 ? '🥈' : '🎉'}</div><h1>Ваше місце: ${S.rank}</h1><p>Бали: ${S.score}</p><p>Дякуємо за гру!</p></div>`;
+  }
+}
+
+async function answer(i) {
+  if (!S || mode() !== 'open') return;
+  if (navigator.vibrate) navigator.vibrate(30);
+  S.answered = i; render();
+  try {
+    const r = await fetch('/api/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: me.id, choice: i }) });
+    if (!r.ok && (await r.json()).result === 'closed') { /* стан оновить сервер */ }
+  } catch { S.answered = null; render(); }
+}
+
+// таймер-смуга та перехід «пауза → відповіді → час вийшов»
+setInterval(() => {
+  if (!S || S.phase !== 'question') return;
+  render();
+  const bar = document.getElementById('bar');
+  if (bar) bar.style.width = Math.max(0, (S.endsAt - nowSrv()) / (S.time * 1000)) * 100 + '%';
+}, 100);
+
+// екран не гасне
+(async () => { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {} })();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible') { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {} }
+});
+
+// старт: спочатку пам’ять браузера, потім кукі — оновлення сторінки не викидає з гри
+(async () => {
+  if (me && me.id) return connect();
+  try {
+    const r = await fetch('/api/me', { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); me = { id: j.id, name: j.name }; localStorage.setItem('quiz_me', JSON.stringify(me)); return connect(); }
+  } catch { /* офлайн — покажемо форму */ }
+  showJoin();
+})();
+</script>
+</body>
+</html>
