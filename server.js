@@ -21,7 +21,18 @@ if (!ADMIN_PASSWORD) { ADMIN_PASSWORD = crypto.randomBytes(5).toString('hex'); p
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 const ADMIN_HASH = sha(ADMIN_PASSWORD);
 
-const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
+// Секретна адреса редактора питань: /<ADMIN_PATH> (також потребує пароль)
+let ADMIN_SLUG = String(process.env.ADMIN_PATH || '').replace(/^\/+|\/+$/g, '');
+let slugGenerated = false;
+if (!/^[A-Za-z0-9_-]{8,}$/.test(ADMIN_SLUG)) { ADMIN_SLUG = 'edit-' + crypto.randomBytes(8).toString('hex'); slugGenerated = true; }
+
+// Питання: збережені правки (DATA_DIR/questions.json) мають перевагу над questions.json із репозиторію
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const OVERRIDE = path.join(DATA_DIR, 'questions.json');
+const BUNDLED = path.join(__dirname, 'questions.json');
+const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+let DATA, usingSaved = false;
+try { DATA = readJson(OVERRIDE); usingSaved = true; } catch { DATA = readJson(BUNDLED); }
 const QS = DATA.questions;
 const READ_MS = DATA.readMs ?? 3000; // пауза, щоб прочитати питання, перш ніж відкриються відповіді
 const REVEAL_AUTO_MS = 5000; // скільки показуємо правильну відповідь, якщо всі вже відповіли
@@ -41,6 +52,7 @@ const players = new Map(); // id -> {id,name,score,joined,answers:Map(qi -> {cho
 const hostRes = new Set();
 const playerRes = new Map(); // id -> Set(res)
 const hostSessions = new Set(); // токени ведучого після входу з паролем
+const adminSessions = new Set(); // токени редактора питань (окремий вхід)
 const loginFails = new Map(); // ip -> {n, until}
 
 const now = () => Date.now();
@@ -234,10 +246,10 @@ function json(res, code, obj, headers) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...(headers || {}) });
   res.end(JSON.stringify(obj));
 }
-function readBody(req) {
+function readBody(req, limit = 4096) {
   return new Promise((resolve) => {
     let b = '';
-    req.on('data', (c) => { b += c; if (b.length > 4096) req.destroy(); });
+    req.on('data', (c) => { b += c; if (b.length > limit) req.destroy(); });
     req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch { resolve({}); } });
     req.on('error', () => resolve({}));
   });
@@ -264,6 +276,53 @@ function clientIp(req) {
 }
 function cleanName(s) {
   return String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+}
+
+const ADMIN_COOKIE = 'qadm';
+
+// вхід за паролем (однаковий для ведучого й редактора, але сесії окремі)
+async function doLogin(req, res, sessions, cookieName) {
+  const ip = clientIp(req), f = loginFails.get(ip);
+  if (f && f.until > now()) return json(res, 429, { error: 'Забагато спроб. Зачекайте хвилину.' });
+  const b = await readBody(req);
+  if (crypto.timingSafeEqual(sha(b.password), ADMIN_HASH)) {
+    loginFails.delete(ip);
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.add(token);
+    return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, cookieName, token, HOST_TTL, true) });
+  }
+  const n = (f ? f.n : 0) + 1;
+  loginFails.set(ip, n >= 5 ? { n: 0, until: now() + 60000 } : { n, until: 0 });
+  return json(res, 403, { error: 'Невірний пароль' });
+}
+
+// перевірка питань із редактора
+function validateQuiz(b) {
+  const fail = (m) => { throw new Error(m); };
+  if (!b || !Array.isArray(b.questions) || b.questions.length < 1 || b.questions.length > 100) fail('Має бути від 1 до 100 питань');
+  const title = String(b.title || '').trim().slice(0, 100) || 'Вікторина';
+  const questions = b.questions.map((x, i) => {
+    const n = i + 1, q = String(x.q ?? '').trim();
+    if (!q || q.length > 300) fail(`Питання ${n}: текст від 1 до 300 символів`);
+    if (!Array.isArray(x.a) || x.a.length < 2 || x.a.length > 4) fail(`Питання ${n}: потрібно від 2 до 4 варіантів`);
+    const a = x.a.map((t) => String(t ?? '').trim());
+    if (a.some((t) => !t || t.length > 150)) fail(`Питання ${n}: кожен варіант від 1 до 150 символів`);
+    if (!Number.isInteger(x.correct) || x.correct < 0 || x.correct >= a.length) fail(`Питання ${n}: позначте правильну відповідь`);
+    if (!Number.isInteger(x.time) || x.time < 5 || x.time > 120) fail(`Питання ${n}: час від 5 до 120 секунд`);
+    const out = { q, a, correct: x.correct, time: x.time };
+    if (x.double === true) out.double = true;
+    const explain = String(x.explain ?? '').trim();
+    if (explain.length > 500) fail(`Питання ${n}: пояснення до 500 символів`);
+    if (explain) out.explain = explain;
+    return out;
+  });
+  return { title, readMs: DATA.readMs ?? 3000, questions };
+}
+function applyQuiz(d) {
+  DATA.title = d.title;
+  DATA.readMs = d.readMs;
+  QS.length = 0;
+  QS.push(...d.questions);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -344,21 +403,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p.startsWith('/api/host/')) {
     const act = p.slice('/api/host/'.length);
-    if (act === 'login' && req.method === 'POST') {
-      const ip = clientIp(req), f = loginFails.get(ip);
-      if (f && f.until > now()) return json(res, 429, { error: 'Забагато спроб. Зачекайте хвилину.' });
-      const b = await readBody(req);
-      if (crypto.timingSafeEqual(sha(b.password), ADMIN_HASH)) {
-        loginFails.delete(ip);
-        const token = crypto.randomBytes(24).toString('hex');
-        hostSessions.add(token);
-        return json(res, 200, { ok: true }, { 'Set-Cookie': setCookie(req, HOST_COOKIE, token, HOST_TTL, true) });
-      }
-      const n = (f ? f.n : 0) + 1;
-      loginFails.set(ip, { n, until: n >= 5 ? now() + 60000 : 0 });
-      if (n >= 5) loginFails.set(ip, { n: 0, until: now() + 60000 });
-      return json(res, 403, { error: 'Невірний пароль' });
-    }
+    if (act === 'login' && req.method === 'POST') return doLogin(req, res, hostSessions, HOST_COOKIE);
     if (!hostOk(req)) return json(res, 403, { error: 'forbidden' });
     if (act === 'check') return json(res, 200, { ok: true });
     if (req.method !== 'POST') return json(res, 405, {});
@@ -380,6 +425,42 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
 
+  // ----- редактор питань (секретна адреса + пароль) -----
+  if (req.method === 'GET' && p === '/' + ADMIN_SLUG) {
+    res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    return fs.createReadStream(path.join(PUBLIC, 'admin.html')).pipe(res);
+  }
+  if (p.startsWith('/api/admin/')) {
+    const act = p.slice('/api/admin/'.length);
+    if (act === 'login' && req.method === 'POST') return doLogin(req, res, adminSessions, ADMIN_COOKIE);
+    if (!adminSessions.has(cookies(req)[ADMIN_COOKIE])) return json(res, 403, { error: 'forbidden' });
+    if (act === 'questions' && req.method === 'GET') {
+      return json(res, 200, { title: DATA.title, questions: QS, saved: usingSaved, editable: phase === 'closed' || phase === 'lobby' });
+    }
+    if (phase !== 'closed' && phase !== 'lobby') {
+      return json(res, 409, { error: 'Гра йде. Редагувати питання можна, поки гру не розпочато (або після «Нова гра»).' });
+    }
+    if (act === 'questions' && req.method === 'PUT') {
+      const b = await readBody(req, 512 * 1024);
+      let clean;
+      try { clean = validateQuiz(b); } catch (e) { return json(res, 400, { error: e.message }); }
+      try {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+        const tmp = OVERRIDE + '.tmp';
+        fs.writeFileSync(tmp, JSON.stringify(clean, null, 2));
+        fs.renameSync(tmp, OVERRIDE);
+      } catch (e) { return json(res, 500, { error: 'Не вдалося зберегти файл: ' + e.message }); }
+      applyQuiz(clean); usingSaved = true; sendAll();
+      return json(res, 200, { ok: true, count: QS.length });
+    }
+    if (act === 'reset' && req.method === 'POST') {
+      try { fs.unlinkSync(OVERRIDE); } catch { /* файлу й не було */ }
+      applyQuiz(readJson(BUNDLED)); usingSaved = false; sendAll();
+      return json(res, 200, { ok: true, title: DATA.title, questions: QS });
+    }
+    return json(res, 404, { error: 'not found' });
+  }
+
   if (req.method === 'GET' && FILES[p]) {
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(FILES[p])] || 'text/plain', 'Cache-Control': 'no-store' });
     return fs.createReadStream(path.join(PUBLIC, FILES[p])).pipe(res);
@@ -399,6 +480,9 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(passwordGenerated
     ? `    пароль (випадковий, новий при кожному запуску): ${ADMIN_PASSWORD}\n    Щоб задати свій — змінна ADMIN_PASSWORD або файл .env\n`
     : '    пароль: із ADMIN_PASSWORD\n');
+  console.log(`  Редактор питань (секретна адреса, теж за паролем):`);
+  console.log(`    http://localhost:${PORT}/${ADMIN_SLUG}${slugGenerated ? '   (випадкова; щоб зафіксувати — змінна ADMIN_PATH)' : ''}`);
+  console.log(`    питання: ${usingSaved ? 'збережені правки з ' + OVERRIDE : 'questions.json з репозиторію'}\n`);
   console.log(`  Гравці (посилання для телефонів, та сама Wi-Fi мережа):`);
   const urls = lanUrls();
   (urls.length ? urls : [`http://localhost:${PORT}`]).forEach((u) => console.log(`    ${u}`));
