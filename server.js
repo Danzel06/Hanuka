@@ -24,6 +24,8 @@ const ADMIN_HASH = sha(ADMIN_PASSWORD);
 const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
 const QS = DATA.questions;
 const READ_MS = DATA.readMs ?? 3000; // пауза, щоб прочитати питання, перш ніж відкриються відповіді
+const REVEAL_AUTO_MS = 5000; // скільки показуємо правильну відповідь, якщо всі вже відповіли
+const BOARD_AUTO_MS = 3000; // скільки показуємо таблицю балів до наступного питання
 const GRACE_MS = 400; // запас на затримку мережі після кінця таймера
 const HOST_COOKIE = 'qhost', PLAYER_COOKIE = 'qpid';
 const HOST_TTL = 12 * 3600, PLAYER_TTL = 2 * 24 * 3600; // секунди
@@ -34,6 +36,7 @@ let qi = -1;
 let openAt = 0;
 let endsAt = 0;
 let timer = null;
+let autoTimer = null, autoAt = 0;
 const players = new Map(); // id -> {id,name,score,joined,answers:Map(qi -> {choice,pts})}
 const hostRes = new Set();
 const playerRes = new Map(); // id -> Set(res)
@@ -82,7 +85,7 @@ function counts() {
 function hostState() {
   const s = {
     phase, qi, total: QS.length, now: now(), title: DATA.title,
-    playerCount: players.size, urls: lanUrls(),
+    playerCount: players.size, urls: lanUrls(), autoAt,
   };
   if (phase === 'lobby') {
     s.names = [...players.values()].map((p) => ({ id: p.id, name: p.name, online: isOnline(p) }));
@@ -155,6 +158,13 @@ function sendHostSoon() {
 function clearTimer() {
   if (timer) clearTimeout(timer);
   timer = null;
+  if (autoTimer) clearTimeout(autoTimer);
+  autoTimer = null; autoAt = 0;
+}
+function autoNext(ms) {
+  if (autoTimer) clearTimeout(autoTimer);
+  autoAt = now() + ms;
+  autoTimer = setTimeout(() => { autoTimer = null; autoAt = 0; nextStep(); }, ms);
 }
 function beginQuestion(i) {
   clearTimer();
@@ -166,7 +176,7 @@ function beginQuestion(i) {
   timer = setTimeout(endQuestion, endsAt - now() + GRACE_MS);
   sendAll();
 }
-function endQuestion() {
+function endQuestion(auto) {
   if (phase !== 'question') return;
   clearTimer();
   const q = QS[qi];
@@ -175,12 +185,15 @@ function endQuestion() {
     if (a && a.choice === q.correct) p.score += a.pts;
   }
   phase = 'reveal';
+  if (auto === true) autoNext(REVEAL_AUTO_MS);
   sendAll();
 }
 function nextStep() {
   if (phase === 'reveal') {
     // після відповіді — окремий екран з таблицею балів (після останнього питання одразу підсумки)
+    clearTimer();
     phase = qi + 1 < QS.length ? 'board' : 'final';
+    if (phase === 'board') autoNext(BOARD_AUTO_MS);
     sendAll();
   } else if (phase === 'board') beginQuestion(qi + 1);
 }
@@ -194,7 +207,7 @@ function resetGame() {
 function maybeAllAnswered() {
   if (phase !== 'question') return;
   const online = [...players.values()].filter(isOnline);
-  if (online.length && online.every((p) => p.answers.has(qi))) endQuestion();
+  if (online.length && online.every((p) => p.answers.has(qi))) endQuestion(true);
 }
 
 function submitAnswer(p, choice) {

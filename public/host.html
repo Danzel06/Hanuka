@@ -174,7 +174,7 @@ function render() {
   } else if (S.phase === 'board') {
     app.innerHTML = `<div class="final"><h1>Таблиця балів</h1><div class="board">${
       S.top.map((p, i) => `<div class="brow"><span class="pos">${i + 1}</span><span class="bn">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>
-      <div class="count">Після питання ${S.qi + 1} з ${S.total}</div></div>`;
+      <div class="count">Після питання ${S.qi + 1} з ${S.total} · <span id="auto"></span></div></div>`;
   } else if (S.phase === 'final') {
     const t = S.top, medal = (p, c, n) => p ? `<div class="pod ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score}</div><div class="blk">${n}</div></div>` : '';
     app.innerHTML = `<div class="final"><h1>Підсумки 🏆</h1>
@@ -225,6 +225,8 @@ document.addEventListener('keydown', (e) => {
 
 // таймер
 setInterval(() => {
+  const au = document.getElementById('auto');
+  if (au && S && S.phase === 'board' && S.autoAt) au.textContent = 'наступне питання через ' + Math.max(0, Math.ceil((S.autoAt - nowSrv()) / 1000)) + ' с';
   if (!S || S.phase !== 'question') return;
   const t = nowSrv(), grid = document.getElementById('grid'), tn = document.getElementById('tnum');
   if (!grid) return;
