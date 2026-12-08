@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Вікторина</title>
+<script src="/ui.js"></script>
 <style>
   :root { --bg:#2d1b69; --bg2:#1f1250; --c0:#e21b3c; --c1:#1368ce; --c2:#d89e00; --c3:#26890c; }
   * { box-sizing:border-box; }
@@ -41,8 +42,24 @@
   .tag { display:inline-block; font-size:12px; font-weight:800; padding:2px 8px; border-radius:99px; background:#6c3cc9; margin-right:6px; }
   .tag.poll { background:#d89e00; color:#2d1b69; }
   .tag.slides { background:#D9017A; }
-  .acts { display:flex; gap:8px; }
-  .acts .play { flex:1; text-align:center; }
+  .card { justify-content:space-between; }
+  .acts { display:grid; grid-template-columns:1fr 46px 46px; gap:8px; }
+  .acts .play { grid-column:1 / -1; text-align:center; font-size:18px; padding:12px; }
+  .acts > * { white-space:nowrap; text-align:center; padding:10px 8px; }
+  @media (max-width:640px) {
+    header { padding:10px 12px; gap:8px; flex-wrap:wrap; }
+    header .logo { font-size:20px; }
+    header .who { display:none; }
+    header button { padding:8px 12px; }
+    main { padding:16px 12px; }
+    .toolbar h2 { min-width:100%; }
+    .toolbar > * { flex:1 1 40%; text-align:center; }
+    .list { grid-template-columns:1fr; }
+    .hero { padding:14px 0 0; }
+    .hero p { font-size:16px; }
+    .joinbar { bottom:14px; width:calc(100% - 32px); }
+    .joinbar a { display:block; text-align:center; font-size:20px; padding:14px 20px; }
+  }
   .empty { text-align:center; opacity:.8; padding:40px 10px; background:rgba(255,255,255,.06); border-radius:14px; }
   .joinbar { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:10; }
   .joinbar a { font-size:22px; padding:16px 40px; border-radius:99px; box-shadow:0 8px 24px rgba(0,0,0,.35); background:#fff; color:#2d1b69; }
@@ -144,7 +161,7 @@ function card(z) {
   return `<div class="card"><h3>${esc(z.title)}</h3>
     <div class="meta"><span class="tag ${z.mode}">${{ poll: 'Голосування', slides: 'Презентація' }[z.mode] || 'Вікторина'}</span>${z.count} ${z.mode === 'slides' ? slidesPl(z.count) : plural(z.count)} · змінено ${d.toLocaleDateString('uk-UA')}</div>
     <div class="acts">${z.mode === 'slides' ? `<a class="btn green play" href="/show?id=${z.id}">▶ Показати</a>` : `<button class="green play" data-act="play" data-id="${z.id}">▶ Грати</button>`}
-      <a class="btn ghost" href="/edit?id=${z.id}">Редагувати</a>
+      <a class="btn ghost" href="/edit?id=${z.id}">✎ Редагувати</a>
       <button class="ghost" data-act="copy" data-id="${z.id}" title="Створити копію">⧉</button>
       <button class="ghost" data-act="del" data-id="${z.id}" data-title="${esc(z.title)}" title="Видалити">🗑</button></div></div>`;
 }
@@ -154,11 +171,11 @@ const plural = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'питання' : 'пи
 async function act(a, id, title) {
   if (a === 'play') {
     const r = await J('/api/games', 'POST', { quizId: id });
-    if (r.ok) location.href = '/host?pin=' + r.pin; else alert(r.error || 'Помилка');
-  } else if (a === 'copy') { await J('/api/quizzes/' + id + '/copy', 'POST'); dashboard(); }
+    if (r.ok) location.href = '/host?pin=' + r.pin; else UI.alert(r.error || 'Помилка');
+  } else if (a === 'copy') { await J('/api/quizzes/' + id + '/copy', 'POST'); UI.toast('Копію створено'); dashboard(); }
   else if (a === 'del') {
-    if (!confirm(`Видалити «${title}»? Це не можна скасувати.`)) return;
-    await J('/api/quizzes/' + id, 'DELETE'); dashboard();
+    if (!(await UI.confirm(`«${title}» буде видалено назавжди. Це не можна скасувати.`, { title: 'Видалити?', ok: 'Видалити', danger: true }))) return;
+    await J('/api/quizzes/' + id, 'DELETE'); UI.toast('Видалено'); dashboard();
   }
 }
 
@@ -179,7 +196,7 @@ document.getElementById('fImport').onsubmit = async (e) => {
     const title = document.getElementById('iTitle').value.trim() || (file ? file.name.replace(/\.[^.]+$/, '') : 'Імпортована вікторина');
     const c = await J('/api/quizzes', 'POST', { title, mode: r.mode, questions: r.questions });
     if (!c.ok) { err.textContent = c.error || 'Помилка'; return; }
-    if (r.warnings && r.warnings.length) alert('Імпортовано з зауваженнями:\n\n' + r.warnings.join('\n'));
+    if (r.warnings && r.warnings.length) await UI.alert(r.warnings.join('\n'), { title: 'Імпортовано з зауваженнями' });
     location.href = '/edit?id=' + c.id;
   } finally { go.disabled = false; go.textContent = 'Імпортувати'; }
 };

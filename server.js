@@ -483,7 +483,7 @@ function submitAnswer(g, p, choice) {
 }
 
 // ---------- HTTP ----------
-const PAGES = { '/': 'index.html', '/join': 'play.html', '/host': 'host.html', '/edit': 'edit.html', '/show': 'show.html', '/qr.js': 'qr.js',
+const PAGES = { '/': 'index.html', '/join': 'play.html', '/host': 'host.html', '/edit': 'edit.html', '/show': 'show.html', '/qr.js': 'qr.js', '/ui.js': 'ui.js',
   '/brand/emblem.png': 'brand/emblem.png', '/brand/logo.png': 'brand/logo.png', '/brand/logo-wide.png': 'brand/logo-wide.png' };
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',

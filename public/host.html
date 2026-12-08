@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Вікторина: ведучий</title>
+<script src="/ui.js"></script>
 <style>
   :root { --bg:#2d1b69; --c0:#e21b3c; --c1:#1368ce; --c2:#d89e00; --c3:#26890c; }
   * { box-sizing:border-box; margin:0; }
@@ -93,6 +94,43 @@
   .tl button { padding:1vh 1.2vw; font-size:clamp(14px,1.4vw,22px); background:rgba(255,255,255,.16); color:#fff; }
   .ghostb { background:rgba(255,255,255,.18); color:#fff; }
   button:disabled { opacity:.4; cursor:default; }
+  /* QR і PIN у кутку, щоб можна було приєднатися під час гри */
+  .mini[hidden] { display:none; }
+  .mini { position:fixed; left:1.2vw; bottom:8vh; z-index:6; display:flex; align-items:center; gap:.8vw; background:#fff; color:#2d1b69; border-radius:1.4vh; padding:.8vh; box-shadow:0 6px 20px rgba(0,0,0,.3); }
+  .mini .q { width:15vh; height:15vh; } .mini .q svg { width:100%; height:100%; display:block; }
+  .mini .t { display:flex; flex-direction:column; line-height:1.05; padding-right:.6vw; }
+  .mini small { font-size:clamp(10px,1.4vh,16px); opacity:.75; }
+  .mini b { font-size:clamp(16px,3.4vh,40px); letter-spacing:.05em; }
+  body.ingame #app { padding-bottom:22vh; }
+  @media (max-width:700px) {
+    body { overflow:auto; }
+    #app { height:auto; min-height:100vh; padding:12px 12px 150px; gap:12px; }
+    body.ingame #app { padding-bottom:190px; }
+    .lobrow { flex-direction:column; gap:14px; }
+    .qrbox { width:min(60vw,260px); }
+    .join { padding:14px 18px; }
+    .chips { max-height:none; }
+    .qtext { font-size:20px; padding:12px; }
+    .grid, .grid.n3 { grid-template-columns:1fr; grid-auto-rows:auto; flex:none; }
+    .grid.withimg { flex:none; }
+    .opt { min-height:56px; font-size:18px; padding:10px 12px; }
+    .qimg { flex:none; max-height:30vh; }
+    .qimg img { max-height:30vh; }
+    .cards { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:1fr 1fr; flex:none; gap:10px; }
+    .pc .ph { height:28vw; flex:none; }
+    .pc .nm { font-size:15px; } .pc .ds { font-size:12px; }
+    .pc .pct { font-size:20px; padding:2px 8px; }
+    .board, .rest, .podium { width:100%; }
+    .podium { min-height:40vh; }
+    .sum { width:100%; grid-template-columns:1fr; }
+    .ctl { right:12px; bottom:12px; left:12px; justify-content:flex-end; }
+    .ctl button { padding:12px 16px; font-size:17px; }
+    .tl { left:12px; bottom:70px; }
+    .tl button { padding:8px 10px; font-size:14px; }
+    .mini { left:auto; right:12px; bottom:70px; padding:5px; }
+    .mini .q { width:64px; height:64px; }
+    .mini b { font-size:18px; }
+  }
   .msg[hidden] { display:none; }
   .msg { position:fixed; inset:0; display:flex; flex-direction:column; gap:3vh; align-items:center; justify-content:center; text-align:center; padding:6vw; font-size:clamp(20px,3vw,44px); background:var(--bg); z-index:9; }
   .msg a { color:#fff; }
@@ -102,6 +140,7 @@
 <div class="bar" id="bar"></div>
 <div class="tl"><button id="snd" title="Звук">🔊</button><button id="end" title="Завершити гру">✕ Завершити</button></div>
 <div id="app"></div>
+<div class="mini" id="mini" hidden></div>
 <div class="ctl" id="ctl"></div>
 <div class="msg" id="msg" hidden></div>
 <script src="/qr.js"></script>
@@ -192,7 +231,17 @@ function joinBase() {
 const hasCards = (a) => a.some((o) => o.img || o.d);
 const pct = (c, tot) => (tot ? Math.round((c / tot) * 100) : 0);
 
+let miniPin = '';
+function mini() {
+  const el = document.getElementById('mini'), on = ['question', 'reveal', 'board'].includes(S.phase);
+  el.hidden = !on; document.body.classList.toggle('ingame', on);
+  if (!on || miniPin === S.pin) return;
+  miniPin = S.pin;
+  let qr = ''; try { qr = QR.svg(joinBase() + '?pin=' + S.pin); } catch {}
+  el.innerHTML = `${qr ? `<div class="q">${qr}</div>` : ''}<div class="t"><small>Приєднатися:</small><small>${esc(joinBase().replace(/^https?:\/\//, ''))}</small><b>${S.pin.slice(0, 3)} ${S.pin.slice(3)}</b></div>`;
+}
 function render() {
+  mini();
   const key = S.phase + ':' + S.qi;
   if (key === viewKey) return patch();
   viewKey = key;
@@ -257,7 +306,7 @@ function patch() {
     document.getElementById('cnt').textContent = S.playerCount ? `Гравців: ${S.playerCount}` : 'Чекаємо на гравців…';
     document.getElementById('chips').innerHTML = S.names.map((n) =>
       `<span class="chip ${n.online ? '' : 'off'}" data-id="${n.id}" title="Натисніть, щоб прибрати">${esc(n.name)}</span>`).join('');
-    document.querySelectorAll('.chip').forEach((c) => c.onclick = () => { if (confirm('Прибрати гравця «' + c.textContent + '»?')) post('kick', { id: c.dataset.id }); });
+    document.querySelectorAll('.chip').forEach((c) => c.onclick = async () => { if (await UI.confirm('Гравця «' + c.textContent + '» буде прибрано з гри.', { title: 'Прибрати гравця?', ok: 'Прибрати', danger: true })) post('kick', { id: c.dataset.id }); });
     buttons();
   } else if (S.phase === 'question' || S.phase === 'reveal') {
     const a = document.getElementById('ans');
@@ -279,12 +328,12 @@ function buttons() {
 }
 async function doAct(act) {
   if (act === 'end') {
-    if (!confirm('Завершити гру? Гравців і бали буде стерто, PIN перестане діяти.')) return;
+    if (!(await UI.confirm('Гравців і бали буде стерто, PIN перестане діяти.', { title: 'Завершити гру?', ok: 'Завершити', danger: true }))) return;
     await post('end'); location.href = '/'; return;
   }
   if (act === 'again') {
     const r = await post('again');
-    if (r.pin) location.replace('/host?pin=' + r.pin); else alert(r.error || 'Помилка');
+    if (r.pin) location.replace('/host?pin=' + r.pin); else UI.alert(r.error || 'Помилка');
     return;
   }
   post(act);

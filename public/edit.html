@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Редактор вікторини</title>
+<script src="/ui.js"></script>
 <style>
   :root { --bg:#2d1b69; --c0:#e21b3c; --c1:#1368ce; --c2:#d89e00; --c3:#26890c; }
   * { box-sizing:border-box; }
@@ -40,6 +41,20 @@
   .row input[type=number] { width:80px; }
   .row .grow { flex:1; min-width:220px; }
   .hint { opacity:.75; font-size:14px; }
+  @media (max-width:640px) {
+    .bar { padding:8px 10px; gap:6px; }
+    .bar .btn, .bar button { padding:8px 10px; font-size:15px; }
+    .bar .st { order:9; min-width:100%; font-size:14px; }
+    main { padding:12px 10px 60px; }
+    .card { padding:10px; }
+    .head b { font-size:15px; }
+    .head button { padding:6px 9px; }
+    .qline { flex-direction:column-reverse; }
+    .qline textarea { width:100%; }
+    main.slides .opt { grid-template-columns:34px 1fr auto; }
+    main.slides .opt .desc { grid-column:2 / 3; }
+    .row input[type=number] { width:70px; }
+  }
   .poll .quizonly, .slides .quizonly, .slides .gameonly { display:none !important; }
   .slides .opt { grid-template-columns:34px 1fr 1fr auto; }
   .slides .opt input[type=radio] { display:none; }
@@ -93,7 +108,7 @@ function render() {
   app.replaceChildren();
   stEl = el('div', { className: 'st' });
   const bar = el('div', { className: 'bar' },
-    el('a', { className: 'btn ghost', href: '/', textContent: '← Мої вікторини', onclick: (e) => { if (dirty && !confirm('Вийти без збереження?')) e.preventDefault(); else dirty = false; } }),
+    el('a', { className: 'btn ghost', href: '/', textContent: '← Мої вікторини', onclick: async (e) => { if (!dirty) return; e.preventDefault(); if (await UI.confirm('Зміни, які ви не зберегли, буде втрачено.', { title: 'Вийти без збереження?', ok: 'Вийти', danger: true })) { dirty = false; location.href = '/'; } } }),
     el('button', { textContent: 'Зберегти', onclick: save }),
     el('button', { className: 'green', textContent: Z.mode === 'slides' ? '▶ Показати' : '▶ Грати', onclick: play }),
     el('button', { className: 'ghost', textContent: Z.mode === 'slides' ? '+ Слайд' : '+ Питання', onclick: () => { const q = blankQ(); if (Z.mode === 'poll') q.time = 30; Z.questions.push(q); touch(); render(); scrollTo(0, document.body.scrollHeight); } }),
@@ -146,7 +161,7 @@ function card(q, i) {
       el('button', { className: 'ghost', textContent: '↑', title: 'Вище', onclick: () => move(-1) }),
       el('button', { className: 'ghost', textContent: '↓', title: 'Нижче', onclick: () => move(1) }),
       el('button', { className: 'ghost', textContent: '⧉', title: 'Дублювати', onclick: () => { Z.questions.splice(i + 1, 0, JSON.parse(JSON.stringify(q))); touch(); render(); } }),
-      el('button', { className: 'danger', textContent: 'Видалити', disabled: Z.questions.length < 2, onclick: () => { if (confirm('Видалити питання ' + (i + 1) + '?')) { Z.questions.splice(i, 1); touch(); render(); } } })),
+      el('button', { className: 'danger', textContent: 'Видалити', disabled: Z.questions.length < 2, onclick: async () => { if (await UI.confirm((S ? 'Слайд ' : 'Питання ') + (i + 1) + ' буде видалено.', { title: 'Видалити?', ok: 'Видалити', danger: true })) { Z.questions.splice(i, 1); touch(); render(); } } })),
     el('div', { className: 'qline' }, qt, pic(q.img, (v) => { q.img = v; }, true)),
     S ? sub : null,
     S && q.img ? el('label', { className: 'row' }, pf, 'Спочатку показати фото окремо (наступним кліком — питання)') : null,
@@ -222,7 +237,7 @@ async function save() {
   status('Зберігаю…');
   const body = { title: Z.title, mode: Z.mode, questions };
   const r = id ? await J('/api/quizzes/' + id, 'PUT', body) : await J('/api/quizzes', 'POST', body);
-  if (r.status === 401) { alert('Сесія завершилась, увійдіть знову'); return false; }
+  if (r.status === 401) { await UI.alert('Увійдіть знову, а потім збережіть ще раз. Не закривайте цю вкладку, щоб не втратити зміни: відкрийте сайт у новій вкладці.', { title: 'Сесія завершилась' }); return false; }
   if (!r.ok) { status(r.error || 'Помилка збереження', true); return false; }
   if (!id) { id = r.id; history.replaceState(null, '', '/edit?id=' + id); }
   dirty = false;
