@@ -541,7 +541,12 @@ async function api(req, res, url, p) {
   const m = req.method, user = userOf(req), ip = clientIp(req);
 
   // ----- акаунт -----
-  if (p === '/api/session' && m === 'GET') return user ? json(res, 200, { login: user.login }) : json(res, 401, { error: 'not logged in' });
+  if (p === '/api/session' && m === 'GET') {
+    if (!user) return json(res, 401, { error: 'not logged in' });
+    const mine = Object.values(db.quizzes).filter((z) => z.owner === user.id);
+    const sessions = Object.values(db.sessions || {}).filter((x) => x.uid === user.id).length;
+    return json(res, 200, { login: user.login, created: user.created, quizzes: mine.length, sessions });
+  }
   if ((p === '/api/register' || p === '/api/login') && m === 'POST') {
     if (rateLimited(ip)) return json(res, 429, { error: 'Забагато спроб. Зачекайте хвилину.' });
     const b = await readBody(req);

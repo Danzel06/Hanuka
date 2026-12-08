@@ -72,6 +72,9 @@
   .hint a { color:#fff; }
   fieldset { border:1px solid rgba(255,255,255,.2); border-radius:12px; padding:12px; margin:0; display:flex; flex-direction:column; gap:8px; }
   legend { padding:0 6px; opacity:.85; }
+  .info { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; margin:0; background:rgba(255,255,255,.08); border-radius:12px; padding:14px; }
+  .info dt { opacity:.75; } .info dd { margin:0; font-weight:700; word-break:break-word; }
+  .dlg label { display:flex; flex-direction:column; gap:4px; }
 </style>
 </head>
 <body>
@@ -90,15 +93,7 @@
   <div class="row"><button type="button" class="ghost" value="cancel" onclick="dImport.close()">Скасувати</button><button type="submit" id="iGo">Імпортувати</button></div>
 </form></dialog>
 
-<dialog id="dAcc"><form class="dlg" id="fAcc">
-  <h2>Акаунт</h2>
-  <label>Логін<input type="text" id="aLogin" maxlength="30" autocomplete="username"></label>
-  <label>Новий пароль (залиште порожнім, щоб не міняти)<input type="password" id="aPw" autocomplete="new-password"></label>
-  <label>Повторіть новий пароль<input type="password" id="aPw2" autocomplete="new-password"></label>
-  <label>Поточний пароль (обов’язково)<input type="password" id="aCur" autocomplete="current-password" required></label>
-  <div class="err" id="aErr"></div>
-  <div class="row"><button type="button" class="ghost" onclick="dAcc.close()">Закрити</button><button type="submit">Зберегти</button></div>
-</form></dialog>
+<dialog id="dAcc"><div class="dlg" id="accBox"></div></dialog>
 
 <script>
 const app = document.getElementById('app'), hdr = document.getElementById('hdr');
@@ -201,23 +196,61 @@ document.getElementById('fImport').onsubmit = async (e) => {
   } finally { go.disabled = false; go.textContent = 'Імпортувати'; }
 };
 
-function openAccount() {
-  document.getElementById('aLogin').value = me;
-  ['aPw', 'aPw2', 'aCur'].forEach((i) => document.getElementById(i).value = '');
-  document.getElementById('aErr').textContent = '';
-  dAcc.showModal();
+// ---------- акаунт: спершу перегляд, змінювати лише за кнопкою ----------
+const accBox = document.getElementById('accBox');
+async function openAccount() { accView(); dAcc.showModal(); }
+async function accView(note) {
+  accBox.innerHTML = '<h2>Акаунт</h2><div class="hint">Завантаження…</div>';
+  const r = await J('/api/session');
+  if (!r.ok) { dAcc.close(); me = null; return landing(); }
+  const d = r.created ? new Date(r.created).toLocaleDateString('uk-UA') : '—';
+  accBox.innerHTML = `<h2>Акаунт</h2>
+    <dl class="info">
+      <dt>Логін</dt><dd>${esc(r.login)}</dd>
+      <dt>Створено</dt><dd>${d}</dd>
+      <dt>Вікторин</dt><dd>${r.quizzes}</dd>
+      <dt>Пристроїв, де ви увійшли</dt><dd>${r.sessions}</dd>
+    </dl>
+    ${note ? `<div class="ok">${esc(note)}</div>` : ''}
+    <div class="row"><button type="button" class="ghost" data-a="close">Закрити</button>
+      <button type="button" class="ghost" data-a="login">Змінити логін</button>
+      <button type="button" data-a="pw">Змінити пароль</button></div>`;
+  accBox.querySelector('[data-a=close]').onclick = () => dAcc.close();
+  accBox.querySelector('[data-a=login]').onclick = () => accEdit('login', r.login);
+  accBox.querySelector('[data-a=pw]').onclick = () => accEdit('pw');
 }
-document.getElementById('fAcc').onsubmit = async (e) => {
-  e.preventDefault();
-  const err = document.getElementById('aErr');
-  const login = document.getElementById('aLogin').value.trim(), pw = document.getElementById('aPw').value;
-  if (pw !== document.getElementById('aPw2').value) { err.className = 'err'; err.textContent = 'Нові паролі не збігаються'; return; }
-  const r = await J('/api/account', 'POST', { current: document.getElementById('aCur').value, login, password: pw || undefined });
-  if (!r.ok) { err.className = 'err'; err.textContent = r.error || 'Помилка'; return; }
-  me = r.login; err.className = 'ok'; err.textContent = 'Збережено';
-  document.getElementById('aCur').value = '';
-  dashboard();
-};
+function accEdit(kind, cur) {
+  const isLogin = kind === 'login';
+  accBox.innerHTML = `<form id="fAcc" class="dlg" style="padding:0">
+    <h2>${isLogin ? 'Змінити логін' : 'Змінити пароль'}</h2>
+    ${isLogin
+      ? '<label>Новий логін<input type="text" id="aLogin" maxlength="30" autocomplete="username" required></label>'
+      : '<label>Новий пароль (щонайменше 6 символів)<input type="password" id="aPw" autocomplete="new-password" required minlength="6"></label><label>Повторіть новий пароль<input type="password" id="aPw2" autocomplete="new-password" required></label>'}
+    <label>Поточний пароль (для підтвердження)<input type="password" id="aCur" autocomplete="current-password" required></label>
+    ${isLogin ? '' : '<div class="hint">Після зміни пароля на інших пристроях доведеться увійти знову.</div>'}
+    <div class="err" id="aErr"></div>
+    <div class="row"><button type="button" class="ghost" id="aBack">← Назад</button><button type="submit" id="aSave">Зберегти</button></div></form>`;
+  if (isLogin) { const x = document.getElementById('aLogin'); x.value = cur; x.select(); x.focus(); } else document.getElementById('aPw').focus();
+  document.getElementById('aBack').onclick = () => accView();
+  document.getElementById('fAcc').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('aErr'), body = { current: document.getElementById('aCur').value };
+    if (isLogin) {
+      body.login = document.getElementById('aLogin').value.trim();
+      if (body.login === me) { err.textContent = 'Це ваш поточний логін'; return; }
+    } else {
+      body.password = document.getElementById('aPw').value;
+      if (body.password !== document.getElementById('aPw2').value) { err.textContent = 'Нові паролі не збігаються'; return; }
+    }
+    const save = document.getElementById('aSave'); save.disabled = true;
+    const r = await J('/api/account', 'POST', body);
+    save.disabled = false;
+    if (!r.ok) { err.textContent = r.error || 'Помилка'; return; }
+    me = r.login;
+    dashboard();
+    accView(isLogin ? 'Логін змінено' : 'Пароль змінено');
+  };
+}
 
 start();
 </script>
