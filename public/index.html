@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вікторина</title>
+<style>
+  :root { --bg:#2d1b69; --bg2:#1f1250; --c0:#e21b3c; --c1:#1368ce; --c2:#d89e00; --c3:#26890c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#fff; min-height:100vh; padding-bottom:110px; }
+  button, .btn { font:inherit; border:0; cursor:pointer; border-radius:10px; padding:10px 16px; font-weight:700; background:#fff; color:#2d1b69; text-decoration:none; display:inline-block; }
+  button:disabled { opacity:.5; cursor:default; }
+  .ghost { background:rgba(255,255,255,.16); color:#fff; }
+  .danger { background:#c62828; color:#fff; }
+  .green { background:#26890c; color:#fff; }
+  input, textarea, select { font:inherit; padding:10px 12px; border:0; border-radius:10px; color:#222; width:100%; }
+  textarea { min-height:120px; resize:vertical; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px; background:var(--bg2); position:sticky; top:0; z-index:5; }
+  header .logo { font-size:24px; font-weight:900; letter-spacing:.5px; flex:1; }
+  header .logo span { display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:3px; vertical-align:middle; }
+  header .who { opacity:.85; }
+  main { max-width:1000px; margin:0 auto; padding:24px 20px; }
+  .hero { text-align:center; padding:30px 0 10px; }
+  .hero h1 { font-size:clamp(32px,6vw,60px); margin:0 0 8px; }
+  .hero p { opacity:.85; font-size:18px; margin:0; }
+  .auth { max-width:400px; margin:28px auto 0; background:rgba(255,255,255,.1); border-radius:16px; padding:22px; display:flex; flex-direction:column; gap:12px; }
+  .tabs { display:flex; gap:6px; }
+  .tabs button { flex:1; }
+  .tabs button.on { background:#fff; color:#2d1b69; }
+  .tabs button:not(.on) { background:rgba(255,255,255,.12); color:#fff; }
+  .chk { display:flex; gap:8px; align-items:center; }
+  .chk input { width:auto; }
+  .err { color:#ffd0d0; min-height:1.3em; }
+  .ok { color:#b8f5b0; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:18px; }
+  .toolbar h2 { flex:1; margin:0; min-width:200px; }
+  .list { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+  .card { background:rgba(255,255,255,.1); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .card h3 { margin:0; font-size:19px; word-break:break-word; }
+  .meta { opacity:.75; font-size:14px; }
+  .tag { display:inline-block; font-size:12px; font-weight:800; padding:2px 8px; border-radius:99px; background:#6c3cc9; margin-right:6px; }
+  .tag.poll { background:#d89e00; color:#2d1b69; }
+  .tag.slides { background:#D9017A; }
+  .acts { display:flex; gap:8px; }
+  .acts .play { flex:1; text-align:center; }
+  .empty { text-align:center; opacity:.8; padding:40px 10px; background:rgba(255,255,255,.06); border-radius:14px; }
+  .joinbar { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:10; }
+  .joinbar a { font-size:22px; padding:16px 40px; border-radius:99px; box-shadow:0 8px 24px rgba(0,0,0,.35); background:#fff; color:#2d1b69; }
+  dialog { border:0; border-radius:16px; padding:0; width:min(560px,94vw); background:#3a2585; color:#fff; }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  .dlg { padding:22px; display:flex; flex-direction:column; gap:12px; }
+  .dlg h2 { margin:0; }
+  .dlg .row { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+  .hint { opacity:.75; font-size:14px; }
+  .hint a { color:#fff; }
+  fieldset { border:1px solid rgba(255,255,255,.2); border-radius:12px; padding:12px; margin:0; display:flex; flex-direction:column; gap:8px; }
+  legend { padding:0 6px; opacity:.85; }
+</style>
+</head>
+<body>
+<header><div class="logo"><span style="background:var(--c0)"></span><span style="background:var(--c1)"></span><span style="background:var(--c2)"></span><span style="background:var(--c3)"></span> Вікторина</div><div id="hdr"></div></header>
+<main id="app"></main>
+<div class="joinbar"><a class="btn" href="/join">Приєднатися до гри</a></div>
+
+<dialog id="dImport"><form class="dlg" method="dialog" id="fImport">
+  <h2>Імпорт з таблиці</h2>
+  <div class="hint">Стовпці: <b>Питання · Відповідь 1–4 · Час (сек) · Правильна (1–4)</b>. Якщо стовпець «Правильна» порожній, вийде голосування. Можна додати стовпці «Опис 1–4». <a href="/api/template.csv">Завантажити шаблон</a></div>
+  <fieldset><legend>Файл (.xlsx або .csv)</legend><input type="file" id="iFile" accept=".xlsx,.csv,.tsv,.txt"></fieldset>
+  <fieldset><legend>або посилання на Google Таблицю</legend><input type="url" id="iUrl" placeholder="https://docs.google.com/spreadsheets/d/…"><div class="hint">Доступ: «Усі, хто має посилання — читач».</div></fieldset>
+  <fieldset><legend>або вставте клітинки з таблиці</legend><textarea id="iText" placeholder="Скопіюйте рядки з Excel чи Google Таблиці й вставте сюди"></textarea></fieldset>
+  <input type="text" id="iTitle" placeholder="Назва (необов’язково)" maxlength="100">
+  <div class="err" id="iErr"></div>
+  <div class="row"><button type="button" class="ghost" value="cancel" onclick="dImport.close()">Скасувати</button><button type="submit" id="iGo">Імпортувати</button></div>
+</form></dialog>
+
+<dialog id="dAcc"><form class="dlg" id="fAcc">
+  <h2>Акаунт</h2>
+  <label>Логін<input type="text" id="aLogin" maxlength="30" autocomplete="username"></label>
+  <label>Новий пароль (залиште порожнім, щоб не міняти)<input type="password" id="aPw" autocomplete="new-password"></label>
+  <label>Повторіть новий пароль<input type="password" id="aPw2" autocomplete="new-password"></label>
+  <label>Поточний пароль (обов’язково)<input type="password" id="aCur" autocomplete="current-password" required></label>
+  <div class="err" id="aErr"></div>
+  <div class="row"><button type="button" class="ghost" onclick="dAcc.close()">Закрити</button><button type="submit">Зберегти</button></div>
+</form></dialog>
+
+<script>
+const app = document.getElementById('app'), hdr = document.getElementById('hdr');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const J = (url, method, body) => fetch(url, { method: method || 'GET', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+  .then(async (r) => ({ ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) }));
+let me = null;
+
+async function start() {
+  const r = await J('/api/session');
+  me = r.ok ? r.login : null;
+  me ? dashboard() : landing();
+}
+
+function landing(tab) {
+  hdr.innerHTML = '';
+  tab = tab || 'login';
+  app.innerHTML = `<div class="hero"><h1>Вікторини й голосування наживо</h1><p>Створюйте свої вікторини, запускайте на великому екрані, а гравці відповідають з телефонів.</p></div>
+    <form class="auth" id="fa">
+      <div class="tabs"><button type="button" data-t="login" class="${tab === 'login' ? 'on' : ''}">Вхід</button><button type="button" data-t="register" class="${tab === 'register' ? 'on' : ''}">Реєстрація</button></div>
+      <input id="lg" placeholder="Логін" autocomplete="username" maxlength="30" required>
+      <input id="pw" type="password" placeholder="Пароль" autocomplete="${tab === 'login' ? 'current-password' : 'new-password'}" required>
+      ${tab === 'register' ? '<input id="pw2" type="password" placeholder="Повторіть пароль" autocomplete="new-password" required>' : ''}
+      <label class="chk"><input type="checkbox" id="rm" checked> Запам’ятати мене на цьому пристрої</label>
+      <button type="submit">${tab === 'login' ? 'Увійти' : 'Створити акаунт'}</button>
+      <div class="err" id="ae"></div>
+      <div class="hint">Щоб просто зіграти, акаунт не потрібен: натисніть «Приєднатися до гри» внизу.</div>
+    </form>`;
+  app.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => landing(b.dataset.t));
+  document.getElementById('lg').focus();
+  document.getElementById('fa').onsubmit = async (e) => {
+    e.preventDefault();
+    const login = document.getElementById('lg').value.trim(), password = document.getElementById('pw').value;
+    const err = document.getElementById('ae');
+    if (tab === 'register' && password !== document.getElementById('pw2').value) { err.textContent = 'Паролі не збігаються'; return; }
+    const r = await J('/api/' + tab, 'POST', { login, password, remember: document.getElementById('rm').checked });
+    if (!r.ok) { err.textContent = r.error || 'Помилка'; return; }
+    me = r.login; dashboard();
+  };
+}
+
+async function dashboard() {
+  hdr.innerHTML = `<span class="who">👤 ${esc(me)}</span> <button class="ghost" id="bAcc">Акаунт</button> <button class="ghost" id="bOut">Вийти</button>`;
+  document.getElementById('bOut').onclick = async () => { await J('/api/logout', 'POST'); me = null; landing(); };
+  document.getElementById('bAcc').onclick = openAccount;
+  const r = await J('/api/quizzes');
+  if (r.status === 401) { me = null; return landing(); }
+  const list = r.quizzes || [];
+  app.innerHTML = `<div class="toolbar"><h2>Мої вікторини</h2>
+      <a class="btn" href="/edit?new=quiz">+ Вікторина</a>
+      <a class="btn" href="/edit?new=poll">+ Голосування</a>
+      <a class="btn" href="/edit?new=slides">+ Презентація</a>
+      <button class="ghost" id="bImp">Імпорт з таблиці</button></div>
+    ${list.length ? `<div class="list">${list.map(card).join('')}</div>` : '<div class="empty">Тут поки порожньо. Створіть вікторину або імпортуйте її з таблиці.</div>'}`;
+  document.getElementById('bImp').onclick = () => { document.getElementById('iErr').textContent = ''; dImport.showModal(); };
+  app.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => act(b.dataset.act, b.dataset.id, b.dataset.title));
+}
+function card(z) {
+  const d = new Date(z.updated);
+  return `<div class="card"><h3>${esc(z.title)}</h3>
+    <div class="meta"><span class="tag ${z.mode}">${{ poll: 'Голосування', slides: 'Презентація' }[z.mode] || 'Вікторина'}</span>${z.count} ${z.mode === 'slides' ? slidesPl(z.count) : plural(z.count)} · змінено ${d.toLocaleDateString('uk-UA')}</div>
+    <div class="acts">${z.mode === 'slides' ? `<a class="btn green play" href="/show?id=${z.id}">▶ Показати</a>` : `<button class="green play" data-act="play" data-id="${z.id}">▶ Грати</button>`}
+      <a class="btn ghost" href="/edit?id=${z.id}">Редагувати</a>
+      <button class="ghost" data-act="copy" data-id="${z.id}" title="Створити копію">⧉</button>
+      <button class="ghost" data-act="del" data-id="${z.id}" data-title="${esc(z.title)}" title="Видалити">🗑</button></div></div>`;
+}
+const slidesPl = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'слайд' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'слайди' : 'слайдів');
+const plural = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'питання' : 'питань');
+
+async function act(a, id, title) {
+  if (a === 'play') {
+    const r = await J('/api/games', 'POST', { quizId: id });
+    if (r.ok) location.href = '/host?pin=' + r.pin; else alert(r.error || 'Помилка');
+  } else if (a === 'copy') { await J('/api/quizzes/' + id + '/copy', 'POST'); dashboard(); }
+  else if (a === 'del') {
+    if (!confirm(`Видалити «${title}»? Це не можна скасувати.`)) return;
+    await J('/api/quizzes/' + id, 'DELETE'); dashboard();
+  }
+}
+
+document.getElementById('fImport').onsubmit = async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('iErr'), go = document.getElementById('iGo');
+  const file = document.getElementById('iFile').files[0], url = document.getElementById('iUrl').value.trim(), text = document.getElementById('iText').value;
+  err.textContent = '';
+  let r;
+  go.disabled = true; go.textContent = 'Імпортую…';
+  try {
+    if (file) {
+      r = await fetch('/api/import?name=' + encodeURIComponent(file.name), { method: 'POST', body: file }).then(async (x) => ({ ok: x.ok, ...(await x.json().catch(() => ({}))) }));
+    } else if (url) r = await J('/api/import', 'POST', { url });
+    else if (text.trim()) r = await J('/api/import', 'POST', { text });
+    else { err.textContent = 'Оберіть файл, вставте посилання або клітинки'; return; }
+    if (!r.ok) { err.textContent = r.error || 'Помилка'; return; }
+    const title = document.getElementById('iTitle').value.trim() || (file ? file.name.replace(/\.[^.]+$/, '') : 'Імпортована вікторина');
+    const c = await J('/api/quizzes', 'POST', { title, mode: r.mode, questions: r.questions });
+    if (!c.ok) { err.textContent = c.error || 'Помилка'; return; }
+    if (r.warnings && r.warnings.length) alert('Імпортовано з зауваженнями:\n\n' + r.warnings.join('\n'));
+    location.href = '/edit?id=' + c.id;
+  } finally { go.disabled = false; go.textContent = 'Імпортувати'; }
+};
+
+function openAccount() {
+  document.getElementById('aLogin').value = me;
+  ['aPw', 'aPw2', 'aCur'].forEach((i) => document.getElementById(i).value = '');
+  document.getElementById('aErr').textContent = '';
+  dAcc.showModal();
+}
+document.getElementById('fAcc').onsubmit = async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('aErr');
+  const login = document.getElementById('aLogin').value.trim(), pw = document.getElementById('aPw').value;
+  if (pw !== document.getElementById('aPw2').value) { err.className = 'err'; err.textContent = 'Нові паролі не збігаються'; return; }
+  const r = await J('/api/account', 'POST', { current: document.getElementById('aCur').value, login, password: pw || undefined });
+  if (!r.ok) { err.className = 'err'; err.textContent = r.error || 'Помилка'; return; }
+  me = r.login; err.className = 'ok'; err.textContent = 'Збережено';
+  document.getElementById('aCur').value = '';
+  dashboard();
+};
+
+start();
+</script>
+</body>
+</html>

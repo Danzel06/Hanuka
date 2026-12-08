@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Вікторина</title>
+<title>Приєднатися до гри</title>
 <style>
   :root { --bg:#2d1b69; --c0:#e21b3c; --c1:#1368ce; --c2:#d89e00; --c3:#26890c; }
   * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
@@ -15,24 +15,31 @@
   .center h1 { font-size:28px; }
   .center p { font-size:18px; opacity:.85; }
   .big { font-size:64px; line-height:1; }
-  input { width:100%; max-width:340px; font:inherit; font-size:22px; padding:14px 16px; border-radius:10px; border:0; text-align:center; color:#222; user-select:text; -webkit-user-select:text; }
+  input { width:100%; max-width:340px; font:inherit; font-size:24px; padding:14px 16px; border-radius:10px; border:0; text-align:center; color:#222; user-select:text; -webkit-user-select:text; }
+  input.pin { font-size:34px; letter-spacing:.2em; font-weight:800; }
   button.go { font:inherit; font-size:22px; font-weight:700; padding:14px 28px; border:0; border-radius:10px; background:#fff; color:#2d1b69; width:100%; max-width:340px; }
+  a.home { color:#fff; opacity:.75; font-size:15px; }
   .err { color:#ffd0d0; min-height:1.3em; font-size:16px; }
   .grid { flex:1; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:12px; padding:12px; min-height:0; }
   .grid.n2 { grid-template-columns:1fr; }
   .grid.n3 .b:nth-child(3) { grid-column:1 / 3; }
-  .b { border:0; border-radius:14px; color:#fff; display:flex; align-items:center; justify-content:center; font-size:min(24vw,120px); transition:opacity .2s, transform .1s; }
+  .b { border:0; border-radius:14px; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:min(24vw,120px); transition:opacity .2s, transform .1s; padding:8px; }
+  .b small { font-size:clamp(15px,4.6vw,22px); font-weight:700; line-height:1.15; text-align:center; }
+  .b.withtxt { font-size:min(14vw,64px); }
   .b:active { transform:scale(.97); }
-  .b.c0 { background:var(--c0); } .b.c1 { background:var(--c1); } .b.c2 { background:var(--c2); } .b.c3 { background:var(--c3); }
-  .b.dim { opacity:.18; pointer-events:none; }
+  .c0 { background:var(--c0); } .c1 { background:var(--c1); } .c2 { background:var(--c2); } .c3 { background:var(--c3); }
   .chosen { width:44vmin; height:44vmin; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:22vmin; }
-  .chosen.c0 { background:var(--c0); } .chosen.c1 { background:var(--c1); } .chosen.c2 { background:var(--c2); } .chosen.c3 { background:var(--c3); }
-  .ok { background:#26890c; } .no { background:#c62828; } .none { background:#555; }
   .res { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
-  .res h1 { font-size:36px; }
+  .res h1 { font-size:34px; }
   .res .pts { font-size:30px; font-weight:800; }
   .res .meta { font-size:20px; opacity:.92; }
+  .ok { background:#26890c; } .no { background:#c62828; } .none { background:#555; }
   .dbl { background:#ffd84a; color:#2d1b69; font-weight:800; padding:4px 12px; border-radius:99px; font-size:16px; }
+  .vote { width:100%; max-width:420px; display:flex; flex-direction:column; gap:10px; }
+  .vr { position:relative; border-radius:10px; overflow:hidden; background:rgba(255,255,255,.12); padding:10px 12px; display:flex; justify-content:space-between; gap:10px; font-size:17px; font-weight:700; text-align:left; }
+  .vr i { position:absolute; left:0; top:0; bottom:0; opacity:.85; }
+  .vr span { position:relative; }
+  .vr.me { outline:3px solid #fff; }
 </style>
 </head>
 <body>
@@ -40,76 +47,102 @@
 <script>
 const SHAPES = ['▲', '◆', '●', '■'];
 const app = document.getElementById('app');
+const qs = new URLSearchParams(location.search);
+let PIN = (qs.get('pin') || '').replace(/\D/g, '');
 let me = null, S = null, off = 0, es = null, viewKey = '';
-try { me = JSON.parse(localStorage.getItem('quiz_me') || 'null'); } catch {}
 const nowSrv = () => Date.now() + off;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = () => (PIN ? 'quiz_me_' + PIN : '');
+const loadMe = () => { try { return JSON.parse(localStorage.getItem(store()) || 'null'); } catch { return null; } };
+const saveMe = () => { if (me && me.id) localStorage.setItem(store(), JSON.stringify(me)); else localStorage.removeItem(store()); };
+const lastName = () => localStorage.getItem('quiz_name') || '';
 
-let pollTimer = null;
-function showClosed() {
-  viewKey = 'closed';
-  app.innerHTML = `<div class="center"><div class="big">⏳</div><h1>Гра ще не почалась</h1><p>Сторінка оновиться сама, щойно ведучий відкриє гру</p></div>`;
-  clearTimeout(pollTimer);
-  pollTimer = setTimeout(() => showJoin(), 2000);
+function showPin(err) {
+  if (es) { es.close(); es = null; }
+  viewKey = 'pin'; S = null;
+  app.innerHTML = `<div class="center"><h1>Введіть PIN гри</h1><p>Він на великому екрані</p>
+    <input id="pin" class="pin" inputmode="numeric" maxlength="7" placeholder="000000" autocomplete="off" value="${esc(PIN)}">
+    <button class="go" id="go">Далі</button><div class="err" id="err">${esc(err || '')}</div><a class="home" href="/">← На головну</a></div>`;
+  const inp = document.getElementById('pin');
+  const go = async () => {
+    const pin = inp.value.replace(/\D/g, '');
+    if (pin.length !== 6) { document.getElementById('err').textContent = 'PIN має 6 цифр'; return; }
+    const r = await fetch('/api/game?pin=' + pin).catch(() => null);
+    if (!r) { document.getElementById('err').textContent = 'Немає зв’язку з сервером'; return; }
+    if (!r.ok) { document.getElementById('err').textContent = 'Гру з таким PIN не знайдено'; return; }
+    PIN = pin; history.replaceState(null, '', '/join?pin=' + PIN);
+    enter();
+  };
+  document.getElementById('go').onclick = go;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  inp.focus();
 }
 
-async function showJoin(err) {
-  clearTimeout(pollTimer);
-  try {
-    const st = await (await fetch('/api/status', { cache: 'no-store' })).json();
-    if (!st.open) return showClosed();
-  } catch { /* немає зв’язку — покажемо форму, помилка вилізе при вході */ }
-  viewKey = 'join';
-  app.innerHTML = `<div class="center"><h1>Вікторина</h1><p>Введіть своє ім’я, щоб приєднатися</p>
-    <input id="nm" maxlength="20" placeholder="Ваше ім’я" autocomplete="off" value="${esc(me ? me.name : '')}">
-    <button class="go" id="go">Приєднатися</button><div class="err" id="err">${esc(err || '')}</div></div>`;
+function showName(err) {
+  viewKey = 'name';
+  app.innerHTML = `<div class="center"><h1>Як вас звати?</h1><p>PIN ${esc(PIN)}</p>
+    <input id="nm" maxlength="20" placeholder="Ваше ім’я" autocomplete="off" value="${esc((me && me.name) || lastName())}">
+    <button class="go" id="go">Приєднатися</button><div class="err" id="err">${esc(err || '')}</div><a class="home" href="/join">Інший PIN</a></div>`;
   const nm = document.getElementById('nm');
   const go = async () => {
     const name = nm.value.trim();
     if (!name) { document.getElementById('err').textContent = 'Введіть ім’я'; return; }
     try {
-      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, id: me && me.id }) });
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN, name, id: me && me.id }) });
       const j = await r.json();
-      if (!r.ok) {
-        if (j.closed) return showClosed();
-        document.getElementById('err').textContent = j.error || 'Помилка';
-        return;
-      }
-      me = { id: j.id, name: j.name };
-      localStorage.setItem('quiz_me', JSON.stringify(me));
+      if (!r.ok) { if (j.nogame) return showPin('Гру завершено або PIN невірний'); document.getElementById('err').textContent = j.error || 'Помилка'; return; }
+      me = { id: j.id, name: j.name }; saveMe(); localStorage.setItem('quiz_name', j.name);
       connect();
     } catch { document.getElementById('err').textContent = 'Немає зв’язку з сервером'; }
   };
   document.getElementById('go').onclick = go;
   nm.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  nm.focus();
+}
+
+// вхід у гру: спочатку пам’ять браузера, потім кукі — оновлення сторінки не викидає з гри
+async function enter() {
+  me = loadMe();
+  if (me && me.id) return connect();
+  try {
+    const r = await fetch('/api/me?pin=' + PIN, { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); me = { id: j.id, name: j.name }; saveMe(); return connect(); }
+  } catch {}
+  showName();
 }
 
 function connect() {
   if (es) es.close();
-  es = new EventSource('/events?role=player&id=' + encodeURIComponent(me.id));
-  es.onmessage = (e) => { S = JSON.parse(e.data); off = S.now - Date.now(); render(true); };
+  es = new EventSource(`/events?role=player&pin=${PIN}&id=${encodeURIComponent(me.id)}`);
+  es.onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.phase === 'ended') { es.close(); localStorage.removeItem(store()); return showPin('Гру завершено. Дякуємо!'); }
+    if (d.phase === 'kicked') { es.close(); me = null; saveMe(); return showName('Ведучий прибрав вас із гри. Можна зайти знову.'); }
+    S = d; off = S.now - Date.now(); render(true);
+  };
   es.onerror = () => { if (es.readyState === 2) lostSession(); };
 }
-
-// сервер не знає цього гравця (наприклад, його перезапустили): тихо входимо знову з тим самим ім’ям
+// сервер не знає цього гравця: якщо гра ще є — тихо входимо знову з тим самим ім’ям
 async function lostSession() {
   const name = me && me.name;
-  me = null; localStorage.removeItem('quiz_me');
+  me = null; saveMe();
+  const g = await fetch('/api/game?pin=' + PIN).catch(() => null);
+  if (!g || !g.ok) return showPin('Гру завершено');
   if (name) {
     try {
-      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
-      if (r.ok) { const j = await r.json(); me = { id: j.id, name: j.name }; localStorage.setItem('quiz_me', JSON.stringify(me)); return connect(); }
-    } catch { /* нижче покажемо форму */ }
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN, name }) });
+      if (r.ok) { const j = await r.json(); me = { id: j.id, name: j.name }; saveMe(); return connect(); }
+    } catch {}
     me = { id: '', name };
   }
-  showJoin();
+  showName();
 }
 
 function mode() {
   const t = nowSrv();
   if (S.answered != null) return 'answered';
   if (t < S.openAt) return 'pre';
-  if (t > S.endsAt) return 'late';
+  if (S.endsAt && t > S.endsAt) return 'late';
   return 'open';
 }
 
@@ -118,22 +151,29 @@ function render(force) {
   let key = S.phase + ':' + S.qi;
   if (S.phase === 'question') key += ':' + mode();
   if (!force && key === viewKey) return;
-  if (force && key === viewKey && S.phase !== 'question') { /* однаковий екран, оновимо знову */ }
   viewKey = key;
+  const poll = S.mode === 'poll';
 
   if (S.phase === 'lobby') {
-    app.innerHTML = `<div class="center"><div class="big">✅</div><h1>${esc(S.name)}, ви в грі!</h1><p>Чекайте, поки ведучий почне. Дивіться на великий екран.</p><p>Гравців: ${S.playerCount}</p></div>`;
+    app.innerHTML = `<div class="center"><div class="big">✅</div><h1>${esc(S.name)}, ви в грі!</h1><p>${esc(S.title)}</p><p>Чекайте, поки ведучий почне. Дивіться на великий екран.</p><p>Гравців: ${S.playerCount}</p></div>`;
   } else if (S.phase === 'question') {
     const m = mode();
     const dbl = S.double ? '<span class="dbl">Подвійні бали!</span>' : '';
     if (m === 'pre') app.innerHTML = `<div class="center">${dbl}<div class="big">👀</div><h1>Питання ${S.qi + 1}</h1><p>Дивіться на екран</p></div>`;
     else if (m === 'open') {
+      const txt = poll && S.opts;
       app.innerHTML = `<div class="bar" id="bar"></div><div class="grid n${S.n}">${
-        Array.from({ length: S.n }, (_, i) => `<button class="b c${i}" data-i="${i}">${SHAPES[i]}</button>`).join('')}</div>`;
+        Array.from({ length: S.n }, (_, i) => `<button class="b c${i} ${txt ? 'withtxt' : ''}" data-i="${i}"><span>${SHAPES[i]}</span>${txt ? `<small>${esc(S.opts[i])}</small>` : ''}</button>`).join('')}</div>`;
       app.querySelectorAll('.b').forEach((b) => b.onclick = () => answer(+b.dataset.i));
     } else if (m === 'answered') {
-      app.innerHTML = `<div class="center"><div class="chosen c${S.answered}">${SHAPES[S.answered]}</div><h1>Відповідь прийнято</h1><p>Чекайте на результат…</p></div>`;
+      app.innerHTML = `<div class="center"><div class="chosen c${S.answered}">${SHAPES[S.answered]}</div><h1>${poll ? 'Голос прийнято' : 'Відповідь прийнято'}</h1>${poll && S.opts ? `<p>${esc(S.opts[S.answered])}</p>` : ''}<p>Чекайте на результат…</p></div>`;
     } else app.innerHTML = `<div class="center"><div class="big">⏱</div><h1>Час вийшов</h1><p>Чекайте на результат…</p></div>`;
+  } else if (S.phase === 'reveal' && poll) {
+    const tot = S.counts.reduce((a, b) => a + b, 0);
+    app.innerHTML = `<div class="center"><h1>${S.answered != null ? 'Дякуємо за голос!' : 'Голосування завершено'}</h1>
+      <div class="vote">${S.counts.map((c, i) => { const p = tot ? Math.round((c / tot) * 100) : 0;
+        return `<div class="vr ${S.answered === i ? 'me' : ''}"><i class="c${i}" style="width:${p}%"></i><span>${SHAPES[i]} ${esc(S.opts ? S.opts[i] : '')}</span><span>${p}%</span></div>`; }).join('')}</div>
+      <p>Дивіться на екран</p></div>`;
   } else if (S.phase === 'reveal') {
     const had = S.answered != null, ok = had && S.answered === S.correct;
     app.innerHTML = `<div class="res ${ok ? 'ok' : had ? 'no' : 'none'}">
@@ -145,7 +185,9 @@ function render(force) {
   } else if (S.phase === 'board') {
     app.innerHTML = `<div class="center"><div class="big">📊</div><h1>Таблиця балів на екрані</h1><p>Ваше місце: <b>${S.rank}</b> з ${S.playerCount}</p><p>Бали: <b>${S.score}</b></p></div>`;
   } else if (S.phase === 'final') {
-    app.innerHTML = `<div class="center"><div class="big">${S.rank === 1 ? '🏆' : S.rank <= 3 ? '🥈' : '🎉'}</div><h1>Ваше місце: ${S.rank}</h1><p>Бали: ${S.score}</p><p>Дякуємо за гру!</p></div>`;
+    app.innerHTML = poll
+      ? `<div class="center"><div class="big">🎉</div><h1>Дякуємо за участь!</h1><p>Підсумки на великому екрані</p></div>`
+      : `<div class="center"><div class="big">${S.rank === 1 ? '🏆' : S.rank <= 3 ? '🥈' : '🎉'}</div><h1>Ваше місце: ${S.rank}</h1><p>Бали: ${S.score}</p><p>Дякуємо за гру!</p></div>`;
   }
 }
 
@@ -154,34 +196,25 @@ async function answer(i) {
   if (navigator.vibrate) navigator.vibrate(30);
   S.answered = i; render();
   try {
-    const r = await fetch('/api/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: me.id, choice: i }) });
-    if (!r.ok && (await r.json()).result === 'closed') { /* стан оновить сервер */ }
+    await fetch('/api/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN, id: me.id, choice: i }) });
   } catch { S.answered = null; render(); }
 }
 
-// таймер-смуга та перехід «пауза → відповіді → час вийшов»
 setInterval(() => {
   if (!S || S.phase !== 'question') return;
   render();
   const bar = document.getElementById('bar');
-  if (bar) bar.style.width = Math.max(0, (S.endsAt - nowSrv()) / (S.time * 1000)) * 100 + '%';
+  if (bar) bar.style.width = S.endsAt ? Math.max(0, (S.endsAt - nowSrv()) / (S.time * 1000)) * 100 + '%' : '0';
 }, 100);
 
-// екран не гасне
 (async () => { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {} })();
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState === 'visible') { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {} }
 });
 
-// старт: спочатку пам’ять браузера, потім кукі — оновлення сторінки не викидає з гри
-(async () => {
-  if (me && me.id) return connect();
-  try {
-    const r = await fetch('/api/me', { cache: 'no-store' });
-    if (r.ok) { const j = await r.json(); me = { id: j.id, name: j.name }; localStorage.setItem('quiz_me', JSON.stringify(me)); return connect(); }
-  } catch { /* офлайн — покажемо форму */ }
-  showJoin();
-})();
+if (PIN.length === 6) {
+  fetch('/api/game?pin=' + PIN).then((r) => (r.ok ? enter() : showPin('Гру з таким PIN не знайдено'))).catch(() => showPin('Немає зв’язку з сервером'));
+} else showPin();
 </script>
 </body>
 </html>

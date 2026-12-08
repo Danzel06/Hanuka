@@ -9,174 +9,241 @@
   * { box-sizing:border-box; margin:0; }
   html, body { height:100%; }
   body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#fff; overflow:hidden; }
-  #app { height:100vh; display:flex; flex-direction:column; padding:2vh 2vw 9vh; gap:2vh; }
+  #app { height:100vh; display:flex; flex-direction:column; padding:2vh 2vw 10vh; gap:2vh; }
   .bar { position:fixed; left:0; top:0; height:.8vh; background:#fff; width:0; transition:width .1s linear; z-index:5; }
 
-  /* лобі */
-  .lobby { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vh; text-align:center; }
-  .lobby h1 { font-size:clamp(32px,6vw,90px); }
-  .join { background:#fff; color:#2d1b69; border-radius:2vh; padding:2vh 3vw; }
-  .join small { display:block; font-size:clamp(14px,1.6vw,26px); opacity:.7; }
-  .join b { font-size:clamp(28px,5vw,80px); word-break:break-all; }
-  .count { font-size:clamp(18px,2.4vw,36px); }
+  .lobby { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.4vh; text-align:center; min-height:0; }
+  .lobby h1 { font-size:clamp(28px,4.6vw,72px); }
   .lobrow { display:flex; align-items:center; justify-content:center; gap:4vw; }
-  .qrbox { background:#fff; border-radius:2vh; padding:1.4vh; width:min(38vh,34vw); aspect-ratio:1; flex:none; }
+  .qrbox { background:#fff; border-radius:2vh; padding:1.4vh; width:min(34vh,30vw); aspect-ratio:1; flex:none; }
   .qrbox svg { width:100%; height:100%; display:block; }
-  .big { font-size:clamp(20px,3vw,48px); opacity:.9; }
-  .login { display:flex; flex-direction:column; gap:2vh; align-items:center; text-align:center; }
-  .login input { font:inherit; font-size:clamp(18px,2.2vw,32px); padding:1.4vh 1.4vw; border-radius:1vh; border:0; text-align:center; width:min(80vw,420px); color:#222; }
-  .login .err { color:#ffd0d0; min-height:1.3em; }
-  .chips { display:flex; flex-wrap:wrap; gap:1vh 1vw; justify-content:center; max-height:34vh; overflow:auto; }
-  .chip { background:rgba(255,255,255,.16); padding:.8vh 1.4vw; border-radius:99px; font-size:clamp(14px,1.8vw,28px); cursor:pointer; }
+  .join { background:#fff; color:#2d1b69; border-radius:2vh; padding:2vh 3vw; display:flex; flex-direction:column; gap:1vh; }
+  .join small { font-size:clamp(14px,1.6vw,26px); opacity:.75; }
+  .join .url { font-size:clamp(18px,2.4vw,40px); font-weight:700; word-break:break-all; }
+  .join .pin { font-size:clamp(44px,8vw,130px); font-weight:900; letter-spacing:.08em; line-height:1; }
+  .count { font-size:clamp(18px,2.4vw,36px); }
+  .chips { display:flex; flex-wrap:wrap; gap:1vh 1vw; justify-content:center; max-height:24vh; overflow:auto; }
+  .chip { background:rgba(255,255,255,.16); padding:.8vh 1.4vw; border-radius:99px; font-size:clamp(14px,1.8vw,28px); cursor:pointer; animation:pop .35s; }
   .chip.off { opacity:.45; }
+  @keyframes pop { from { transform:scale(.4); opacity:0; } to { transform:scale(1); opacity:1; } }
 
-  /* питання */
-  .top { display:flex; align-items:center; justify-content:space-between; font-size:clamp(14px,1.8vw,28px); }
+  .top { display:flex; align-items:center; gap:2vw; font-size:clamp(14px,1.8vw,28px); }
+  .top .sp { flex:1; }
   .badge { background:#ffd84a; color:#2d1b69; font-weight:800; padding:.4vh 1vw; border-radius:99px; }
-  .main { flex:1; min-height:0; display:flex; gap:2vw; }
-  .left { flex:1; min-width:0; display:flex; flex-direction:column; gap:2vh; }
-  .qrow { display:flex; align-items:center; gap:2vw; }
-  .qtext { flex:1; background:#fff; color:#222; border-radius:1.4vh; padding:2vh 2vw; text-align:center; font-weight:700; font-size:clamp(20px,3.2vw,56px); line-height:1.2; }
-  .tnum { width:clamp(56px,8vw,130px); height:clamp(56px,8vw,130px); border-radius:50%; background:#6c3cc9; display:flex; align-items:center; justify-content:center; font-size:clamp(28px,4.5vw,76px); font-weight:800; flex:none; }
-  .tnum.small { font-size:clamp(14px,1.6vw,26px); text-align:center; }
+  .clock { width:clamp(48px,5.6vw,90px); height:clamp(48px,5.6vw,90px); border-radius:50%; background:#6c3cc9; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:clamp(20px,2.6vw,42px); flex:none; }
+  .clock.small { font-size:clamp(11px,1.1vw,18px); }
+  .clock.hurry { background:#c62828; animation:pulse .5s infinite alternate; }
+  @keyframes pulse { to { transform:scale(1.08); } }
+  .qtext { background:#fff; color:#222; border-radius:1.4vh; padding:1.8vh 2vw; text-align:center; font-weight:700; font-size:clamp(20px,3vw,52px); line-height:1.2; }
+  .qimg { flex:1; min-height:0; display:flex; justify-content:center; }
+  .qimg img { max-width:100%; max-height:100%; object-fit:contain; border-radius:1.2vh; }
   .grid { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:1.6vh 1.2vw; transition:opacity .4s; }
+  .grid.withimg { flex:0 0 26vh; }
   .grid.pre { opacity:.12; }
-  .opt { position:relative; overflow:hidden; border-radius:1.2vh; display:flex; align-items:center; gap:1.4vw; padding:1vh 1.6vw; font-weight:700; font-size:clamp(16px,2.5vw,44px); line-height:1.15; }
-  .opt .shape { font-size:1.5em; flex:none; width:1.3em; text-align:center; }
+  .grid.n3 { grid-template-columns:1fr 1fr 1fr; }
+  .opt { position:relative; overflow:hidden; border-radius:1.2vh; display:flex; align-items:center; gap:1.4vw; padding:1vh 1.6vw; font-weight:700; font-size:clamp(16px,2.4vw,42px); line-height:1.15; }
+  .opt .shape { font-size:1.4em; flex:none; width:1.3em; text-align:center; position:relative; z-index:1; }
   .opt .txt { position:relative; z-index:1; flex:1; }
-  .opt .cnt { position:relative; z-index:1; font-size:1.3em; flex:none; }
-  .opt .fill { position:absolute; left:0; top:0; bottom:0; background:rgba(0,0,0,.28); width:0; transition:width .6s; }
+  .opt .cnt { position:relative; z-index:1; font-size:1.2em; flex:none; }
+  .opt .fill { position:absolute; left:0; top:0; bottom:0; background:rgba(0,0,0,.28); width:0; transition:width .8s; }
   .c0 { background:var(--c0); } .c1 { background:var(--c1); } .c2 { background:var(--c2); } .c3 { background:var(--c3); }
   .opt.wrong { opacity:.3; }
   .opt.right { outline:.6vh solid #fff; }
+  /* варіанти-картки з фото */
+  .cards { flex:1; min-height:0; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:1.6vw; transition:opacity .4s; }
+  .cards.pre { opacity:.15; }
+  .pc { position:relative; border-radius:1.6vh; overflow:hidden; display:flex; flex-direction:column; min-height:0; }
+  .pc .ph { flex:1; min-height:0; background:#00000033; display:flex; align-items:center; justify-content:center; }
+  .pc .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pc .ph .noimg { font-size:clamp(40px,8vw,140px); opacity:.6; }
+  .pc .cap { padding:1.2vh 1.2vw; display:flex; flex-direction:column; gap:.6vh; }
+  .pc .nm { font-weight:800; font-size:clamp(16px,2.2vw,38px); line-height:1.15; display:flex; gap:.8vw; align-items:center; }
+  .pc .ds { font-size:clamp(12px,1.4vw,24px); opacity:.92; line-height:1.25; }
+  .pc .pct { position:absolute; top:1.4vh; right:1.4vh; background:#fff; color:#2d1b69; font-weight:900; font-size:clamp(22px,3.4vw,60px); border-radius:1.2vh; padding:.4vh 1vw; animation:pop .5s; }
+  .pc.win { outline:.7vh solid #ffd84a; }
+  .pc.lose { opacity:.55; }
+  .pcbar { height:1.4vh; background:#ffffff40; }
+  .pcbar i { display:block; height:100%; background:#fff; width:0; transition:width 1s; }
   .explain { background:rgba(255,255,255,.14); border-radius:1.2vh; padding:1.4vh 1.6vw; font-size:clamp(14px,1.8vw,28px); }
-  aside { width:26vw; background:rgba(255,255,255,.12); border-radius:1.4vh; padding:2vh 1.4vw; display:flex; flex-direction:column; gap:1.2vh; }
-  aside h3 { font-size:clamp(16px,2vw,32px); }
-  .row { display:flex; justify-content:space-between; gap:1vw; background:rgba(255,255,255,.14); border-radius:1vh; padding:1vh 1vw; font-size:clamp(14px,1.9vw,30px); }
-  .row span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .row b { flex:none; }
 
-  /* фінал */
-  .final { flex:1; display:flex; flex-direction:column; align-items:center; gap:3vh; }
+  .final { flex:1; display:flex; flex-direction:column; align-items:center; gap:3vh; min-height:0; }
   .final h1 { font-size:clamp(30px,5vw,80px); }
   .podium { flex:1; display:flex; align-items:flex-end; gap:1.5vw; width:min(80vw,1100px); }
   .pod { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; text-align:center; gap:1vh; }
   .pod .nm { font-size:clamp(18px,2.6vw,42px); font-weight:800; word-break:break-word; }
   .pod .sc { font-size:clamp(14px,1.8vw,28px); opacity:.85; }
-  .pod .blk { width:100%; background:#6c3cc9; border-radius:1vh 1vh 0 0; display:flex; align-items:flex-start; justify-content:center; font-size:clamp(28px,5vw,80px); font-weight:800; padding-top:1vh; }
-  .pod.p1 .blk { height:34vh; background:#ffb703; color:#2d1b69; }
-  .pod.p2 .blk { height:24vh; background:#adb5bd; color:#2d1b69; }
-  .pod.p3 .blk { height:16vh; background:#cd7f32; color:#2d1b69; }
+  .pod .blk { width:100%; border-radius:1vh 1vh 0 0; display:flex; align-items:flex-start; justify-content:center; font-size:clamp(28px,5vw,80px); font-weight:800; padding-top:1vh; color:#2d1b69; }
+  .pod.p1 .blk { height:34vh; background:#ffb703; } .pod.p2 .blk { height:24vh; background:#adb5bd; } .pod.p3 .blk { height:16vh; background:#cd7f32; }
   .board { width:min(80vw,1100px); display:flex; flex-direction:column; gap:1.2vh; flex:1; min-height:0; overflow:auto; }
   .brow { display:flex; align-items:center; gap:1.6vw; background:rgba(255,255,255,.14); border-radius:1.2vh; padding:1.2vh 2vw; font-size:clamp(18px,2.8vw,46px); font-weight:700; }
-  .brow:nth-child(1) { background:#ffb703; color:#2d1b69; }
-  .brow:nth-child(2) { background:#adb5bd; color:#2d1b69; }
-  .brow:nth-child(3) { background:#cd7f32; color:#2d1b69; }
+  .brow:nth-child(1) { background:#ffb703; color:#2d1b69; } .brow:nth-child(2) { background:#adb5bd; color:#2d1b69; } .brow:nth-child(3) { background:#cd7f32; color:#2d1b69; }
   .brow .pos { width:1.6em; text-align:center; }
   .brow .bn { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .rest { display:grid; grid-template-columns:1fr 1fr; gap:1vh 1.4vw; width:min(80vw,1100px); }
+  .row { display:flex; justify-content:space-between; gap:1vw; background:rgba(255,255,255,.14); border-radius:1vh; padding:1vh 1vw; font-size:clamp(14px,1.9vw,30px); }
+  .sum { width:min(92vw,1500px); flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(30vw,420px),1fr)); gap:1.4vh 1.2vw; align-content:start; }
+  .si { background:rgba(255,255,255,.12); border-radius:1.2vh; display:flex; gap:1vw; padding:1vh; align-items:center; }
+  .si img, .si .noimg { width:9vh; height:9vh; object-fit:cover; border-radius:1vh; flex:none; background:#ffffff22; display:flex; align-items:center; justify-content:center; font-size:4vh; }
+  .si .q { font-size:clamp(12px,1.2vw,20px); opacity:.8; }
+  .si .w { font-size:clamp(15px,1.7vw,28px); font-weight:800; }
 
-  /* кнопки ведучого */
   .ctl { position:fixed; right:2vw; bottom:2vh; display:flex; gap:1vw; z-index:6; }
+  .tl { position:fixed; left:1.2vw; bottom:2vh; display:flex; gap:.6vw; z-index:6; }
   button { font:inherit; border:0; cursor:pointer; border-radius:1vh; padding:1.4vh 2.2vw; font-size:clamp(16px,1.8vw,28px); font-weight:700; background:#fff; color:#2d1b69; }
+  .tl button { padding:1vh 1.2vw; font-size:clamp(14px,1.4vw,22px); background:rgba(255,255,255,.16); color:#fff; }
+  .ghostb { background:rgba(255,255,255,.18); color:#fff; }
   button:disabled { opacity:.4; cursor:default; }
   .msg[hidden] { display:none; }
-  .msg { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:6vw; font-size:clamp(20px,3vw,44px); background:var(--bg); z-index:9; }
+  .msg { position:fixed; inset:0; display:flex; flex-direction:column; gap:3vh; align-items:center; justify-content:center; text-align:center; padding:6vw; font-size:clamp(20px,3vw,44px); background:var(--bg); z-index:9; }
+  .msg a { color:#fff; }
 </style>
 </head>
 <body>
 <div class="bar" id="bar"></div>
+<div class="tl"><button id="snd" title="Звук">🔊</button><button id="end" title="Завершити гру">✕ Завершити</button></div>
 <div id="app"></div>
 <div class="ctl" id="ctl"></div>
 <div class="msg" id="msg" hidden></div>
 <script src="/qr.js"></script>
 <script>
 const SHAPES = ['▲', '◆', '●', '■'];
-const app = document.getElementById('app'), ctl = document.getElementById('ctl'),
-      bar = document.getElementById('bar'), msg = document.getElementById('msg');
-let S = null, off = 0, viewKey = '';
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const app = document.getElementById('app'), ctl = document.getElementById('ctl'), bar = document.getElementById('bar'), msg = document.getElementById('msg');
+const PIN = new URLSearchParams(location.search).get('pin');
+let S = null, off = 0, viewKey = '', es = null, prevCount = 0, lastTick = -1;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nowSrv = () => Date.now() + off;
-const post = (act, body) => fetch('/api/host/' + act, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
-});
+const post = (act, body) => fetch(`/api/games/${PIN}/${act}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+  .then((r) => r.json().catch(() => ({})));
 
-function showLogin(err) {
-  msg.hidden = false;
-  msg.innerHTML = `<form class="login" id="lf"><h1>Вхід для ведучого</h1>
-    <input type="password" id="pw" placeholder="Пароль" autocomplete="current-password">
-    <button type="submit">Увійти</button><div class="err" id="lerr">${esc(err || '')}</div></form>`;
-  const pw = document.getElementById('pw');
-  pw.focus();
-  document.getElementById('lf').onsubmit = async (e) => {
-    e.preventDefault();
-    const r = await post('login', { password: pw.value });
-    if (r.ok) { msg.hidden = true; connect(); return; }
-    const j = await r.json().catch(() => ({}));
-    document.getElementById('lerr').textContent = j.error || 'Помилка';
-    pw.select();
+function fatal(html) { msg.hidden = false; msg.innerHTML = html; ctl.innerHTML = ''; Sound.music(false); if (es) es.close(); }
+
+// ---------- звуки (синтезовані, без файлів) ----------
+const Sound = (() => {
+  let ctx = null, on = localStorage.getItem('quiz_sound') !== 'off', loop = null, step = 0;
+  const btn = document.getElementById('snd');
+  const sync = () => { btn.textContent = on ? '🔊' : '🔇'; };
+  sync();
+  const ac = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function tone(f, dur, type = 'sine', vol = 0.18, when = 0) {
+    if (!on) return;
+    const c = ac(), t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const N = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  const seqs = { lobby: [60, 64, 67, 72, 67, 64, 62, 65, 69, 74, 69, 65], quiz: [57, 60, 64, 60, 57, 62, 65, 62] };
+  let want = null;
+  function play(mode) {
+    if (loop) { clearInterval(loop); loop = null; }
+    if (!mode || !on) return;
+    step = 0;
+    loop = setInterval(() => {
+      const s = seqs[mode]; const n = s[step % s.length];
+      tone(N(n), 0.28, 'triangle', mode === 'lobby' ? 0.05 : 0.04);
+      if (step % 4 === 0) tone(N(n - 24), 0.5, 'sine', 0.06);
+      step++;
+    }, mode === 'lobby' ? 300 : 230);
+  }
+  btn.onclick = () => { on = !on; localStorage.setItem('quiz_sound', on ? 'on' : 'off'); sync(); if (on) ac(); play(on ? want : null); };
+  document.addEventListener('pointerdown', () => { if (on) ac(); }, { once: true });
+  return {
+    music: (m) => { want = m || null; play(want); },
+    join: () => tone(N(84), 0.12, 'sine', 0.15),
+    start: () => [72, 76, 79, 84].forEach((n, i) => tone(N(n), 0.25, 'triangle', 0.16, i * 0.09)),
+    open: () => { tone(N(67), 0.5, 'square', 0.06); tone(N(79), 0.5, 'triangle', 0.12); },
+    tick: (last) => tone(last ? N(76) : N(88), 0.08, 'square', 0.07),
+    reveal: () => [60, 64, 67, 72, 76].forEach((n, i) => tone(N(n), 0.35, 'triangle', 0.15, i * 0.07)),
+    fanfare: () => [[60, 0], [64, .15], [67, .3], [72, .45], [67, .75], [72, .9]].forEach(([n, w]) => { tone(N(n), 0.45, 'triangle', 0.16, w); tone(N(n + 12), 0.45, 'sine', 0.06, w); }),
+  };
+})();
+
+// ---------- з’єднання ----------
+function connect() {
+  if (!PIN) return fatal('Не вказано гру. <a href="/">До моїх вікторин</a>');
+  es = new EventSource(`/events?role=host&pin=${PIN}`);
+  es.onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.phase === 'ended') return fatal('Гру завершено.<a href="/">До моїх вікторин</a>');
+    const prev = S; S = d; off = S.now - Date.now();
+    sounds(prev); render();
+  };
+  es.onerror = async () => {
+    if (es.readyState !== 2) return;
+    const r = await fetch('/api/game?pin=' + PIN);
+    if (r.status === 404) fatal('Гру завершено або її не знайдено.<a href="/">До моїх вікторин</a>');
+    else fatal('Немає доступу до цієї гри: увійдіть під своїм акаунтом.<a href="/">Увійти</a>');
   };
 }
-
-fetch('/api/host/check').then((r) => (r.ok ? connect() : showLogin()));
-
-let es = null;
-function connect() {
-  if (es) es.close();
-  es = new EventSource('/events?role=host');
-  es.onmessage = (e) => { S = JSON.parse(e.data); off = S.now - Date.now(); render(); };
-  es.onerror = () => { if (es.readyState === 2) showLogin('Сесію завершено, увійдіть знову'); };
+function sounds(prev) {
+  if (S.phase === 'lobby') { if (prev && S.playerCount > prevCount) Sound.join(); prevCount = S.playerCount; }
+  if (prev && prev.phase === S.phase && prev.qi === S.qi) return;
+  if (S.phase === 'lobby') Sound.music('lobby');
+  else if (S.phase === 'question') { Sound.music('quiz'); Sound.start(); lastTick = -1; }
+  else if (S.phase === 'reveal') { Sound.music(null); Sound.reveal(); }
+  else if (S.phase === 'board') Sound.music(null);
+  else if (S.phase === 'final') { Sound.music(null); Sound.fanfare(); }
 }
 
-function joinFull() {
+function joinBase() {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  return local && S.urls && S.urls[0] ? S.urls[0] : location.origin;
+  return (local && S.urls && S.urls[0] ? S.urls[0] : location.origin) + '/join';
 }
-const joinUrl = () => joinFull().replace(/^https?:\/\//, '');
+const hasCards = (a) => a.some((o) => o.img || o.d);
+const pct = (c, tot) => (tot ? Math.round((c / tot) * 100) : 0);
 
 function render() {
   const key = S.phase + ':' + S.qi;
   if (key === viewKey) return patch();
   viewKey = key;
   bar.style.width = '0';
-  if (S.phase === 'closed') {
-    app.innerHTML = `<div class="lobby"><h1>${esc(S.title)}</h1>
-      <div class="big">Гравців поки не пускаємо: гра ще не почалась.<br>Натисніть «Відкрити гру», щоб з’явився QR-код для входу.</div></div>`;
-  } else if (S.phase === 'lobby') {
+  if (S.phase === 'lobby') {
     let qr = '';
-    try { qr = QR.svg(joinFull()); } catch { qr = ''; }
-    app.innerHTML = `<div class="lobby">
-      <h1>${esc(S.title)}</h1>
-      <div class="lobrow">
-        ${qr ? `<div class="qrbox">${qr}</div>` : ''}
-        <div class="join"><small>Скануйте QR-код або відкрийте на телефоні:</small><b>${esc(joinUrl())}</b></div>
-      </div>
+    try { qr = QR.svg(joinBase() + '?pin=' + S.pin); } catch { qr = ''; }
+    app.innerHTML = `<div class="lobby"><h1>${esc(S.title)}</h1>
+      <div class="lobrow">${qr ? `<div class="qrbox">${qr}</div>` : ''}
+        <div class="join"><small>Скануйте QR-код або відкрийте</small><div class="url">${esc(joinBase().replace(/^https?:\/\//, ''))}</div>
+        <small>і введіть PIN гри:</small><div class="pin">${S.pin.slice(0, 3)} ${S.pin.slice(3)}</div></div></div>
       <div class="count" id="cnt"></div><div class="chips" id="chips"></div></div>`;
   } else if (S.phase === 'question' || S.phase === 'reveal') {
-    const rev = S.phase === 'reveal';
-    const mx = rev ? Math.max(1, ...S.counts) : 1;
-    app.innerHTML = `
-      <div class="top"><span>Питання ${S.qi + 1} з ${S.total}</span>
-        ${S.double ? '<span class="badge">Подвійні бали!</span>' : ''}
-        <span id="ans"></span></div>
-      <div class="main"><div class="left">
-        <div class="qrow"><div class="qtext">${esc(S.q)}</div><div class="tnum" id="tnum"></div></div>
-        <div class="grid ${rev ? '' : 'pre'}" id="grid">
-          ${S.a.map((t, i) => `<div class="opt c${i} ${rev ? (i === S.correct ? 'right' : 'wrong') : ''}">
-            ${rev ? `<div class="fill" style="width:${(S.counts[i] / mx) * 100}%"></div>` : ''}
-            <span class="shape">${SHAPES[i]}</span><span class="txt">${esc(t)}</span>
-            ${rev ? `<span class="cnt">${i === S.correct ? '✓ ' : ''}${S.counts[i]}</span>` : ''}</div>`).join('')}
-        </div>
-        ${rev && S.explain ? `<div class="explain">${esc(S.explain)}</div>` : ''}
-      </div>
-      </div>`;
+    const rev = S.phase === 'reveal', poll = S.mode === 'poll', cards = hasCards(S.a);
+    const tot = rev ? S.counts.reduce((x, y) => x + y, 0) : 0;
+    const mx = rev ? Math.max(...S.counts) : 0;
+    const top = `<div class="top"><span>Питання ${S.qi + 1} з ${S.total}</span>${S.double ? '<span class="badge">Подвійні бали!</span>' : ''}
+      <span class="sp"></span><span id="ans"></span><div class="clock" id="clock"></div></div>`;
+    const qimg = S.img ? `<div class="qimg"><img src="/img/${esc(S.img)}" alt=""></div>` : '';
+    let opts;
+    if (cards) {
+      opts = `<div class="cards ${rev ? '' : 'pre'}" id="grid">${S.a.map((o, i) => {
+        const p = rev ? pct(S.counts[i], tot) : 0;
+        const cls = rev ? (poll ? (tot && S.counts[i] === mx ? 'win' : 'lose') : (i === S.correct ? 'win' : 'lose')) : '';
+        return `<div class="pc c${i} ${cls}">
+          <div class="ph">${o.img ? `<img src="/img/${esc(o.img)}" alt="">` : `<span class="noimg">${SHAPES[i]}</span>`}</div>
+          ${rev ? `<div class="pct">${poll ? p + '%' : (i === S.correct ? '✓ ' : '') + S.counts[i]}</div><div class="pcbar"><i style="width:${p}%"></i></div>` : ''}
+          <div class="cap"><div class="nm"><span>${SHAPES[i]}</span><span>${esc(o.t)}</span></div>${o.d ? `<div class="ds">${esc(o.d)}</div>` : ''}</div></div>`;
+      }).join('')}</div>`;
+    } else {
+      opts = `<div class="grid n${S.a.length === 3 ? 3 : ''} ${S.img ? 'withimg' : ''} ${rev ? '' : 'pre'}" id="grid">${S.a.map((o, i) => {
+        const cls = rev ? (poll ? (tot && S.counts[i] === mx ? 'right' : '') : (i === S.correct ? 'right' : 'wrong')) : '';
+        const w = rev ? (poll ? pct(S.counts[i], tot) : (S.counts[i] / Math.max(1, mx)) * 100) : 0;
+        return `<div class="opt c${i} ${cls}">${rev ? `<div class="fill" style="width:${w}%"></div>` : ''}
+          <span class="shape">${SHAPES[i]}</span><span class="txt">${esc(o.t)}</span>
+          ${rev ? `<span class="cnt">${poll ? pct(S.counts[i], tot) + '%' : (i === S.correct ? '✓ ' : '') + S.counts[i]}</span>` : ''}</div>`;
+      }).join('')}</div>`;
+    }
+    app.innerHTML = `${top}<div class="qtext">${esc(S.q)}</div>${cards ? '' : qimg}${opts}${rev && S.explain ? `<div class="explain">${esc(S.explain)}</div>` : ''}`;
   } else if (S.phase === 'board') {
     app.innerHTML = `<div class="final"><h1>Таблиця балів</h1><div class="board">${
       S.top.map((p, i) => `<div class="brow"><span class="pos">${i + 1}</span><span class="bn">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>
       <div class="count">Після питання ${S.qi + 1} з ${S.total} · <span id="auto"></span></div></div>`;
+  } else if (S.phase === 'final' && S.mode === 'poll') {
+    app.innerHTML = `<div class="final"><h1>Підсумки голосування 🎉</h1><div class="sum">${S.summary.map((x) => {
+      const tot = x.counts.reduce((a, b) => a + b, 0), w = x.counts.indexOf(Math.max(...x.counts)), o = x.a[w];
+      return `<div class="si">${o.img ? `<img src="/img/${esc(o.img)}" alt="">` : `<span class="noimg c${w}">${SHAPES[w]}</span>`}
+        <div><div class="q">${esc(x.q)}</div><div class="w">${tot ? esc(o.t) + ' · ' + pct(x.counts[w], tot) + '%' : 'Немає голосів'}</div></div></div>`;
+    }).join('')}</div></div>`;
   } else if (S.phase === 'final') {
-    const t = S.top, medal = (p, c, n) => p ? `<div class="pod ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score}</div><div class="blk">${n}</div></div>` : '';
+    const t = S.top, medal = (p, c, n) => (p ? `<div class="pod ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score}</div><div class="blk">${n}</div></div>` : '');
     app.innerHTML = `<div class="final"><h1>Підсумки 🏆</h1>
       <div class="podium">${medal(t[1], 'p2', 2)}${medal(t[0], 'p1', 1)}${medal(t[2], 'p3', 3)}</div>
       <div class="rest">${t.slice(3).map((p, i) => `<div class="row"><span>${i + 4}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div></div>`;
@@ -190,55 +257,69 @@ function patch() {
     document.getElementById('cnt').textContent = S.playerCount ? `Гравців: ${S.playerCount}` : 'Чекаємо на гравців…';
     document.getElementById('chips').innerHTML = S.names.map((n) =>
       `<span class="chip ${n.online ? '' : 'off'}" data-id="${n.id}" title="Натисніть, щоб прибрати">${esc(n.name)}</span>`).join('');
-    document.querySelectorAll('.chip').forEach((c) => c.onclick = () => {
-      if (confirm('Прибрати гравця «' + c.textContent + '»?')) post('kick', { id: c.dataset.id });
-    });
+    document.querySelectorAll('.chip').forEach((c) => c.onclick = () => { if (confirm('Прибрати гравця «' + c.textContent + '»?')) post('kick', { id: c.dataset.id }); });
     buttons();
-  } else if (S.phase === 'question') {
-    document.getElementById('ans').textContent = `Відповіли: ${S.answered} з ${S.playerCount}`;
-  } else if (S.phase === 'reveal') {
-    document.getElementById('ans').textContent = `Відповіли: ${S.answered} з ${S.playerCount}`;
+  } else if (S.phase === 'question' || S.phase === 'reveal') {
+    const a = document.getElementById('ans');
+    if (a) a.textContent = `${S.mode === 'poll' ? 'Проголосували' : 'Відповіли'}: ${S.answered} з ${S.playerCount}`;
   }
 }
 
 function buttons() {
-  const b = (label, act, dis) => `<button data-act="${act}" ${dis ? 'disabled' : ''}>${label}</button>`;
+  const b = (label, act, dis, cls) => `<button data-act="${act}" ${dis ? 'disabled' : ''} class="${cls || ''}">${label}</button>`;
+  const last = S.qi + 1 >= S.total, poll = S.mode === 'poll';
   let h = '';
-  if (S.phase === 'closed') h = b('Відкрити гру для гравців', 'open');
-  else if (S.phase === 'lobby') h = b('Почати гру', 'start', !S.playerCount);
-  else if (S.phase === 'question') h = b('Показати відповідь', 'reveal');
-  else if (S.phase === 'reveal') h = b(S.qi + 1 < S.total ? 'Таблиця балів →' : 'Підсумки →', 'next');
+  if (S.phase === 'lobby') h = b('Почати', 'start', !S.playerCount);
+  else if (S.phase === 'question') h = b('Далі →', 'next');
+  else if (S.phase === 'reveal') h = b(last ? 'Підсумки →' : poll ? 'Наступне питання →' : 'Таблиця балів →', 'next');
   else if (S.phase === 'board') h = b('Наступне питання →', 'next');
-  else if (S.phase === 'final') h = b('Нова гра', 'reset');
+  else if (S.phase === 'final') h = b('Завершити', 'end', false, 'ghostb') + b('Грати ще раз (новий PIN)', 'again');
   ctl.innerHTML = h;
-  ctl.querySelectorAll('button').forEach((x) => x.onclick = () => {
-    if (S.phase === 'final' && !confirm('Почати нову гру? Бали обнуляться.')) return;
-    post(x.dataset.act);
-  });
+  ctl.querySelectorAll('button').forEach((x) => x.onclick = () => doAct(x.dataset.act));
 }
+async function doAct(act) {
+  if (act === 'end') {
+    if (!confirm('Завершити гру? Гравців і бали буде стерто, PIN перестане діяти.')) return;
+    await post('end'); location.href = '/'; return;
+  }
+  if (act === 'again') {
+    const r = await post('again');
+    if (r.pin) location.replace('/host?pin=' + r.pin); else alert(r.error || 'Помилка');
+    return;
+  }
+  post(act);
+}
+document.getElementById('end').onclick = () => doAct('end');
 document.addEventListener('keydown', (e) => {
   if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) {
-    const x = ctl.querySelector('button:not(:disabled)');
+    const x = ctl.querySelector('button:not(:disabled):not(.ghostb)');
     if (x && S && S.phase !== 'final') { e.preventDefault(); x.click(); }
   }
 });
 
-// таймер
+// таймер у куточку
 setInterval(() => {
   const au = document.getElementById('auto');
   if (au && S && S.phase === 'board' && S.autoAt) au.textContent = 'наступне питання через ' + Math.max(0, Math.ceil((S.autoAt - nowSrv()) / 1000)) + ' с';
-  if (!S || S.phase !== 'question') return;
-  const t = nowSrv(), grid = document.getElementById('grid'), tn = document.getElementById('tnum');
-  if (!grid) return;
+  const clock = document.getElementById('clock');
+  if (!S || !clock) return;
+  if (S.phase === 'reveal') { clock.className = 'clock small'; clock.textContent = S.mode === 'poll' ? 'Голоси' : 'Відповідь'; return; }
+  if (S.phase !== 'question') return;
+  const t = nowSrv(), grid = document.getElementById('grid');
   if (t < S.openAt) {
-    grid.classList.add('pre'); tn.className = 'tnum small'; tn.textContent = 'Читаємо'; bar.style.width = '0';
-  } else {
-    grid.classList.remove('pre'); tn.className = 'tnum';
-    const left = Math.max(0, S.endsAt - t);
-    tn.textContent = Math.ceil(left / 1000);
-    bar.style.width = (left / (S.time * 1000)) * 100 + '%';
+    grid && grid.classList.add('pre'); clock.className = 'clock small'; clock.textContent = 'Читаємо'; bar.style.width = '0';
+    return;
   }
+  if (grid && grid.classList.contains('pre')) { grid.classList.remove('pre'); Sound.open(); }
+  if (!S.endsAt) { clock.className = 'clock'; clock.textContent = '∞'; return; }
+  const left = Math.max(0, S.endsAt - t), sec = Math.ceil(left / 1000);
+  clock.textContent = sec;
+  clock.className = 'clock' + (sec <= 5 && left > 0 ? ' hurry' : '');
+  bar.style.width = (left / (S.time * 1000)) * 100 + '%';
+  if (sec <= 5 && sec > 0 && sec !== lastTick) { lastTick = sec; Sound.tick(sec === 1); }
 }, 100);
+
+connect();
 </script>
 </body>
 </html>
